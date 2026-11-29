@@ -610,7 +610,7 @@
             h('a', { href: '#lesson-' + (i + 1), class: 'lr-link' },
               h('span', { class: 'lr-num' }, String(i + 1)),
               h('span', { class: 'lr-main' },
-                h('span', { class: 'lr-title' }, l.title),
+                h('span', { class: 'lr-title' }, l.title, today ? todayPill() : null),
                 h('span', { class: 'lr-sub' }, h('span', { class: 'tag en' }, 'English'), l.en.h)),
               h('span', { class: 'lr-keys' }, lessonKeys(l)),
               h('span', { class: 'lr-status' }, status)));
@@ -744,6 +744,7 @@
     return out;
   }
   const DONE_TITLE = 'You did this today';
+  const todayPill = () => h('span', { class: 'today-pill' }, '✓ Done today');
   function recordSession(kind, ref, title, st) {
     const S = App.state;
     const now = Date.now();
@@ -1506,7 +1507,7 @@
           const today = doneTodaySet().has('library|' + l.id + ':' + (info.parts - 1));
           return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
             h('div', { class: 'tr-main' },
-              h('strong', null, l.title),
+              h('strong', null, l.title, today ? todayPill() : null),
               h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.done + ' of ' + info.parts + ' parts done' : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' WPM' : ''))),
             h('span', { class: 'lib-count' + (info.times ? '' : ' zero'), title: 'Times you finished this lesson' }, info.times ? 'Finished ' + info.times + (info.times === 1 ? ' time' : ' times') : 'Not finished yet'),
             h('div', { class: 'tr-actions' },
@@ -1913,7 +1914,7 @@
     const today = doneTodaySet().has('text|' + t.id);
     return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('div', { class: 'tr-main' },
-        h('strong', null, t.title || 'Untitled text'),
+        h('strong', null, t.title || 'Untitled text', today ? todayPill() : null),
         h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' WPM' : ''))),
       h('span', { class: 'lib-count' + (times ? '' : ' zero'), title: 'Times you typed this text to the end' }, times ? 'Finished ' + times + (times === 1 ? ' time' : ' times') : 'Not finished yet'),
       h('div', { class: 'tr-actions' },

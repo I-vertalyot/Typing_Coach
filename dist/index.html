@@ -707,10 +707,20 @@ h2, h3, .lr-title { font-weight: 800; }
 .ww-x { border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 1; padding: 0 0 0 6px; margin-right: -4px; cursor: pointer; opacity: .55; min-width: 20px; min-height: 22px; }
 .ww-x:hover, .ww-x:focus-visible { opacity: 1; color: var(--bad); }
 .ww-more { align-self: center; border: 0; background: none; padding: 2px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-/* finished today: slightly dimmed, full strength on hover or focus */
-.done-today { opacity: .55; transition: opacity .15s; }
-.done-today:hover, .done-today:focus-within { opacity: 1; }
-.done-today .done-today { opacity: 1; }
+/* finished today: orange outline and a "Done today" mark */
+.panel.done-today, .lesson-row.done-today, .text-row.done-today {
+  position: relative; border-color: var(--mark); box-shadow: inset 0 0 0 2px var(--mark);
+  background: color-mix(in srgb, var(--mark) 10%, var(--sheet));
+}
+.today-pill, .panel.done-today::after {
+  background: var(--mark); color: var(--mark-ink); font-size: 12px; font-weight: 700; line-height: 1;
+  padding: 4px 8px; border-radius: 999px; letter-spacing: .01em; pointer-events: none;
+}
+.btn.done-today { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
+.btn.done-today::after { content: "✓"; color: var(--mark); font-weight: 700; margin-left: 2px; }
+.btn.primary.done-today::after { color: inherit; }
+.panel.done-today::after { content: "✓ Done today"; position: absolute; top: -10px; right: 14px; }
+.today-pill { display: inline-block; margin-left: 10px; vertical-align: 2px; white-space: nowrap; }
 
 </style>
 </head>
@@ -2757,7 +2767,7 @@ h2, h3, .lr-title { font-weight: 800; }
             h('a', { href: '#lesson-' + (i + 1), class: 'lr-link' },
               h('span', { class: 'lr-num' }, String(i + 1)),
               h('span', { class: 'lr-main' },
-                h('span', { class: 'lr-title' }, l.title),
+                h('span', { class: 'lr-title' }, l.title, today ? todayPill() : null),
                 h('span', { class: 'lr-sub' }, h('span', { class: 'tag en' }, 'English'), l.en.h)),
               h('span', { class: 'lr-keys' }, lessonKeys(l)),
               h('span', { class: 'lr-status' }, status)));
@@ -2891,6 +2901,7 @@ h2, h3, .lr-title { font-weight: 800; }
     return out;
   }
   const DONE_TITLE = 'You did this today';
+  const todayPill = () => h('span', { class: 'today-pill' }, '✓ Done today');
   function recordSession(kind, ref, title, st) {
     const S = App.state;
     const now = Date.now();
@@ -3653,7 +3664,7 @@ h2, h3, .lr-title { font-weight: 800; }
           const today = doneTodaySet().has('library|' + l.id + ':' + (info.parts - 1));
           return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
             h('div', { class: 'tr-main' },
-              h('strong', null, l.title),
+              h('strong', null, l.title, today ? todayPill() : null),
               h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.done + ' of ' + info.parts + ' parts done' : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' WPM' : ''))),
             h('span', { class: 'lib-count' + (info.times ? '' : ' zero'), title: 'Times you finished this lesson' }, info.times ? 'Finished ' + info.times + (info.times === 1 ? ' time' : ' times') : 'Not finished yet'),
             h('div', { class: 'tr-actions' },
@@ -4060,7 +4071,7 @@ h2, h3, .lr-title { font-weight: 800; }
     const today = doneTodaySet().has('text|' + t.id);
     return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('div', { class: 'tr-main' },
-        h('strong', null, t.title || 'Untitled text'),
+        h('strong', null, t.title || 'Untitled text', today ? todayPill() : null),
         h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' WPM' : ''))),
       h('span', { class: 'lib-count' + (times ? '' : ' zero'), title: 'Times you typed this text to the end' }, times ? 'Finished ' + times + (times === 1 ? ' time' : ' times') : 'Not finished yet'),
       h('div', { class: 'tr-actions' },
