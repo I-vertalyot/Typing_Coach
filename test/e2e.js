@@ -287,6 +287,16 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     ok(wordsOf(after) === wordsOf(before) && Object.keys(after.weakMarked || {}).length === Object.keys(before.weakMarked || {}).length, 'one-hand drill words never count for weak words');
     ok(after.history.length === before.history.length + 1, 'the one-hand drill is still saved in history');
     await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
+    await page.click('.hand-card .btn >> text=Both hands'); await page.waitForSelector('.tt-inner');
+    const both = (await page.$$eval('.tt-inner .ch', els => els.map(e => e.textContent).join(''))).split(' ');
+    const isL = (w) => /^[qwertasdfgzxcvb]+$/.test(w), isR = (w) => /^[yuiophjklnm]+$/.test(w);
+    ok(both.length >= 10 && both.every((w, i) => i % 2 === 0 ? isL(w) : isR(w)), 'Both hands: left word, right word, in turn: ' + both.join(' '));
+    ok((await page.textContent('.ty-head')).includes('Left word, right word'), 'Both hands drill is labelled');
+    const b2 = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.state.v1')));
+    await typeExercise(page, { mistakes: 30 });
+    const a2 = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.state.v1')));
+    ok(wordsOf(a2) === wordsOf(b2), 'Both hands words never count for weak words');
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
     await page.click('.hand-card .btn >> text=Left hand'); await page.waitForSelector('.tt-inner');
     // reset the weak keys
     await page.click('.ty-head .back'); await page.waitForSelector('.drills');

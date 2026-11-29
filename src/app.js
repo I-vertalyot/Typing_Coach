@@ -1690,17 +1690,27 @@
     const acc = (x) => x[0] + x[1] >= 20 ? x[0] / (x[0] + x[1]) : null;
     return { L: acc(out.L), R: acc(out.R) };
   }
+  // Words typed with one hand only on the current layout: { words, set, focus }.
+  function handWords(hand, learned) {
+    const set = new Set([' ']);
+    'abcdefghijklmnopqrstuvwxyz'.split('').forEach(c => { const t = TT.keyFor(App.layout, c); if (t && TT.FINGERS[t.finger].hand === hand) set.add(c); });
+    const pool = Array.from(new Set(dictionary().concat(TT.HAND_WORDS))).filter(w => w.length > 1 && w.split('').every(c => set.has(c)));
+    const known = new Set([...set].filter(c => learned.has(c)));
+    const usable = pool.filter(w => w.split('').every(c => known.has(c)));
+    const focus = weakKeys(8).map(k => k.c.toLowerCase()).filter(c => set.has(c));
+    return { words: usable.length >= 10 ? usable : pool, set, focus };
+  }
   function handCard() {
     const hs = handStats();
     const weaker = hs.L != null && hs.R != null ? (hs.L < hs.R ? 'L' : 'R') : null;
     const pct = (a) => a == null ? '–' : Math.round(a * 1000) / 10 + '%';
-    const btn = (hand, label) => h('button', { class: 'btn small ' + (weaker === hand ? 'primary' : 'ghost'), type: 'button', onclick: () => startDrill(hand === 'L' ? 'left' : 'right') }, icon('play'), label);
+    const btn = (hand, label) => h('button', { class: 'btn small ' + (weaker === hand ? 'primary' : 'ghost'), type: 'button', onclick: () => startDrill(hand === 'L' ? 'left' : hand === 'R' ? 'right' : 'alternate') }, icon('play'), label);
     return h('div', { class: 'panel drill hand-card' },
-      h('h3', null, 'Train one hand'),
+      h('h3', null, 'Train your hands'),
       h('div', { class: 'drill-body' },
-        hs.L == null && hs.R == null ? h('span', { class: 'muted small' }, 'Words you type with only one hand.') :
+        hs.L == null && hs.R == null ? h('span', { class: 'muted small' }, 'Words you type with only one hand. Both hands: one left-hand word, then one right-hand word.') :
           h('span', { class: 'small muted' }, 'Correct keys: left ' + pct(hs.L) + ' · right ' + pct(hs.R) + (weaker ? '. Your ' + (weaker === 'L' ? 'left' : 'right') + ' hand needs more practice.' : ''))),
-      h('div', { class: 'cta-row' }, btn('L', 'Left hand'), btn('R', 'Right hand')));
+      h('div', { class: 'cta-row' }, btn('L', 'Left hand'), btn('R', 'Right hand'), btn('LR', 'Both hands')));
   }
 
   function drillCard(title, body, act, extra) {
@@ -2100,16 +2110,19 @@
       text = pickDrill(N);
       title = 'Your keys: ' + Array.from(App.state.settings.pickKeys).join(' ').toUpperCase();
     } else if (kind === 'left' || kind === 'right') {
-      // Letters that this hand types on the current layout.
-      const hand = kind === 'left' ? 'L' : 'R';
-      const handSet = new Set([' ']);
-      'abcdefghijklmnopqrstuvwxyz'.split('').forEach(c => { const t = TT.keyFor(App.layout, c); if (t && TT.FINGERS[t.finger].hand === hand) handSet.add(c); });
-      const pool = Array.from(new Set(dictionary().concat(TT.HAND_WORDS))).filter(w => w.length > 1 && w.split('').every(c => handSet.has(c)));
-      const known = new Set([...handSet].filter(c => learned.has(c)));
-      const usable = pool.filter(w => w.split('').every(c => known.has(c)));
-      const focus = weakKeys(8).map(k => k.c.toLowerCase()).filter(c => handSet.has(c));
-      text = TT.makeDrill(usable.length >= 10 ? usable : pool, handSet, focus, N);
+      const H = handWords(kind === 'left' ? 'L' : 'R', learned);
+      text = TT.makeDrill(H.words, H.set, H.focus, N);
       title = (kind === 'left' ? 'Left' : 'Right') + ' hand only';
+    } else if (kind === 'alternate') {
+      // One word with the left hand, then one with the right hand, and so on.
+      const L = handWords('L', learned), R = handWords('R', learned);
+      const half = Math.ceil(N / 2);
+      const lw = TT.makeDrill(L.words, L.set, L.focus, half).split(' ').filter(Boolean);
+      const rw = TT.makeDrill(R.words, R.set, R.focus, half).split(' ').filter(Boolean);
+      const out = [];
+      for (let i = 0; i < Math.min(lw.length, rw.length); i++) out.push(lw[i], rw[i]);
+      text = out.join(' ');
+      title = 'Both hands, word by word';
     } else {
       const n = commonCount();
       text = TT.makeDrill(TT.COMMON.slice(0, n), TT.allowedChars(COURSE, 12), [], N);
@@ -2117,11 +2130,11 @@
     }
     if (!text) { TT.toast('Not enough words yet. Do a few lessons first.'); return; }
     Typing.start({
-      kind: 'drill', drillKind: kind, title, extra: kind === 'weakwords' ? { label: 'Reset weak words', act: resetWordStats } : null, sub: secs ? 'Timer ' + DRILL_TIMES.find(d => d[0] === secs)[1] : kind === 'left' || kind === 'right' ? 'Only ' + (kind === 'left' ? 'left' : 'right') + '-hand words' : 'Random words', text, lang: 'en', target: targetFor(20), timeLimit: secs,
+      kind: 'drill', drillKind: kind, title, extra: kind === 'weakwords' ? { label: 'Reset weak words', act: resetWordStats } : null, sub: secs ? 'Timer ' + DRILL_TIMES.find(d => d[0] === secs)[1] : kind === 'left' || kind === 'right' ? 'Only ' + (kind === 'left' ? 'left' : 'right') + '-hand words' : kind === 'alternate' ? 'Left word, right word' : 'Random words', text, lang: 'en', target: targetFor(20), timeLimit: secs,
       back: { label: 'Practice', href: '#practice' },
       complete(st, stars) {
-        // One-hand drills use odd words (only one side of the keyboard), so they never count for weak words.
-        const oneHand = kind === 'left' || kind === 'right';
+        // Hand drills use odd words (only one side of the keyboard), so they never count for weak words.
+        const oneHand = kind === 'left' || kind === 'right' || kind === 'alternate';
         recordSession('drill', kind, title, oneHand ? Object.assign({}, st, { words: null }) : st);
         return { primary: { label: 'New words', act: () => startDrill(kind) }, secondary: { label: 'Back to Practice', act: () => { location.hash = '#practice'; render(); } } };
       }
