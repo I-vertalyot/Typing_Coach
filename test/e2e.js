@@ -792,6 +792,39 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await ctx.close();
   }
 
+  console.log('\n20. Done today: dimmed');
+  {
+    const { ctx, page } = await newDevice(browser, { mock: false });
+    await page.clock.install({ time: new Date('2026-11-29T10:00:00') });
+    await page.goto(FILE + '#practice'); await page.waitForSelector('.drills');
+    const common = '.drill:has-text("Common English words")';
+    ok(!(await page.$(common + '.done-today')), 'a drill not done today is not dimmed');
+    await page.click(common + ' > button'); await page.waitForSelector('.tt-inner');
+    await typeExercise(page);
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
+    ok(await page.$(common + '.done-today'), 'a drill done today is dimmed');
+    ok(!(await page.$('.drill:has-text("Words with keys you know").done-today')), 'other drills are not dimmed');
+    await page.click('.hand-card .btn >> text=Left hand'); await page.waitForSelector('.tt-inner');
+    await typeExercise(page);
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
+    ok(await page.$('.hand-card .btn.done-today:has-text("Left hand")') && !(await page.$('.hand-card.done-today')), 'one hand button dimmed, the card only when all three are done');
+    await page.goto(FILE + '#lesson-1'); await page.waitForSelector('.lesson-grid');
+    const n = await page.$$eval('.ex-btn', e => e.length);
+    for (let i = 0; i < n; i++) {
+      await page.click('.ex-btn >> nth=' + i); await page.waitForSelector('.tt-inner');
+      await typeExercise(page);
+      await page.keyboard.press('Escape'); await page.waitForSelector('.lesson-grid');
+    }
+    await page.goto(FILE + '#learn'); await page.waitForSelector('.lessons');
+    ok(await page.$('.lesson-row.done-today >> nth=0'), 'a lesson with every exercise done today is dimmed');
+    ok(await page.$$eval('.lesson-row.done-today', e => e.length) === 1, 'only that lesson');
+    await page.clock.fastForward('24:00:00');
+    await page.evaluate(() => { location.hash = '#practice'; }); await page.waitForSelector('.drills');
+    ok(!(await page.$('.done-today')), 'the next day nothing is dimmed');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL E2E CHECKS PASSED');
   process.exit(fails ? 1 : 0);

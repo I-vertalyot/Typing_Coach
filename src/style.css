@@ -687,3 +687,7 @@ h2, h3, .lr-title { font-weight: 800; }
 .ww-x { border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 1; padding: 0 0 0 6px; margin-right: -4px; cursor: pointer; opacity: .55; min-width: 20px; min-height: 22px; }
 .ww-x:hover, .ww-x:focus-visible { opacity: 1; color: var(--bad); }
 .ww-more { align-self: center; border: 0; background: none; padding: 2px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* finished today: slightly dimmed, full strength on hover or focus */
+.done-today { opacity: .55; transition: opacity .15s; }
+.done-today:hover, .done-today:focus-within { opacity: 1; }
+.done-today .done-today { opacity: 1; }

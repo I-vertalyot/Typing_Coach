@@ -707,6 +707,10 @@ h2, h3, .lr-title { font-weight: 800; }
 .ww-x { border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 1; padding: 0 0 0 6px; margin-right: -4px; cursor: pointer; opacity: .55; min-width: 20px; min-height: 22px; }
 .ww-x:hover, .ww-x:focus-visible { opacity: 1; color: var(--bad); }
 .ww-more { align-self: center; border: 0; background: none; padding: 2px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* finished today: slightly dimmed, full strength on hover or focus */
+.done-today { opacity: .55; transition: opacity .15s; }
+.done-today:hover, .done-today:focus-within { opacity: 1; }
+.done-today .done-today { opacity: 1; }
 
 </style>
 </head>
@@ -2735,6 +2739,7 @@ h2, h3, .lr-title { font-weight: 800; }
   }
 
   function courseList() {
+    const doneSet = doneTodaySet();
     const parts = [
       [1, 'Keyboard basics', 'New keys in every lesson, with a short English tip.']
     ];
@@ -2747,7 +2752,8 @@ h2, h3, .lr-title { font-weight: 800; }
           const status = info.complete ? TT.starRow(info.stars, 3) :
             info.started ? h('span', { class: 'prog-pill' }, info.done + ' / ' + info.total) :
               h('span', { class: 'prog-pill empty' }, info.total + (info.total === 1 ? ' task' : ' exercises'));
-          return h('li', { class: 'lesson-row' + (i === nextLessonIndex() ? ' is-next' : '') + (info.complete ? ' is-done' : '') },
+          const today = l.ex.length && l.ex.every((_, ei) => doneSet.has('lesson|' + l.id + ':' + ei));
+          return h('li', { class: 'lesson-row' + (i === nextLessonIndex() ? ' is-next' : '') + (info.complete ? ' is-done' : '') + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
             h('a', { href: '#lesson-' + (i + 1), class: 'lr-link' },
               h('span', { class: 'lr-num' }, String(i + 1)),
               h('span', { class: 'lr-main' },
@@ -2878,6 +2884,13 @@ h2, h3, .lr-title { font-weight: 800; }
 
   const round1 = (x) => Math.round((x || 0) * 10) / 10;
 
+  // What you finished today: "kind|ref" from today's history (synced, so it works across devices).
+  function doneTodaySet() {
+    const d = TT.dayKey(Date.now()), out = new Set();
+    App.state.history.forEach(x => { if (x && TT.dayKey(x.t) === d) { out.add(x.k + '|' + x.r); out.add(x.k); } });
+    return out;
+  }
+  const DONE_TITLE = 'You did this today';
   function recordSession(kind, ref, title, st) {
     const S = App.state;
     const now = Date.now();
@@ -3637,7 +3650,8 @@ h2, h3, .lr-title { font-weight: 800; }
         h('ul', { class: 'text-list' }, g.items.map(l => {
           const info = libInfo(l);
           const words = (l.text.match(/\S+/g) || []).length;
-          return h('li', { class: 'text-row' },
+          const today = doneTodaySet().has('library|' + l.id + ':' + (info.parts - 1));
+          return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
             h('div', { class: 'tr-main' },
               h('strong', null, l.title),
               h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.done + ' of ' + info.parts + ' parts done' : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' WPM' : ''))),
@@ -3779,9 +3793,9 @@ h2, h3, .lr-title { font-weight: 800; }
     const learned = TT.allowedChars(COURSE, learnedIndex());
     const drills = h('section', { class: 'drills' },
       drillCard('Your weak keys', weak.length ? h('span', { class: 'kcs' }, weak.map(k => TT.keycap(k.c === ' ' ? 'Space' : k.c))) : h('span', { class: 'muted small' }, 'Type a few lessons first. Then your weakest keys appear here.'),
-        weak.length ? () => startDrill('weak') : null, hasKeyStats() ? resetKeysButton() : null),
-      drillCard('Words with keys you know', h('span', { class: 'muted small' }, learned.size > 40 ? 'All letters' : Array.from(learned).filter(c => c !== ' ').join(' ').toUpperCase()), () => startDrill('known')),
-      drillCard('Common English words', h('div', { class: 'common-body' }, h('span', { class: 'muted small' }, 'The ' + commonCount() + ' most common words.'), commonPicker()), () => startDrill('common')),
+        weak.length ? () => startDrill('weak') : null, hasKeyStats() ? resetKeysButton() : null, 'drill|weak'),
+      drillCard('Words with keys you know', h('span', { class: 'muted small' }, learned.size > 40 ? 'All letters' : Array.from(learned).filter(c => c !== ' ').join(' ').toUpperCase()), () => startDrill('known'), null, 'drill|known'),
+      drillCard('Common English words', h('div', { class: 'common-body' }, h('span', { class: 'muted small' }, 'The ' + commonCount() + ' most common words.'), commonPicker()), () => startDrill('common'), null, 'drill|common'),
       (() => { const all = weakWords(999), ww = wwShowAll ? all : all.slice(0, 8); return drillCard('Your weak words',
         ww.length ? h('div', { class: 'ww-body' }, h('span', { class: 'weak-words' }, ww.map(x => h('span', { class: 'ww' + (doneToday('w_' + x.w) ? ' today' : ''), title: x.streak + ' of ' + LEARN_DAYS + ' good days' + (doneToday('w_' + x.w) ? ', done today' : '') }, x.w, x.streak ? h('span', { class: 'ww-days' }, ' ' + x.streak + '/' + LEARN_DAYS) : null, doneToday('w_' + x.w) ? h('span', { class: 'ww-ok', 'aria-hidden': 'true' }, ' ✓') : null,
             h('button', { class: 'ww-x', type: 'button', 'aria-label': 'Remove ' + x.w, title: 'Remove ' + x.w, onclick: () => removeWeakWord(x.w) }, '×'))),
@@ -3791,13 +3805,13 @@ h2, h3, .lr-title { font-weight: 800; }
         ww.length ? () => startDrill('weakwords') : null,
         h('span', { class: 'cta-row' },
           h('button', { class: 'btn ghost small ww-add', type: 'button', onclick: addWeakWords }, icon('plus'), 'Add words'),
-          hasWordStats() || ww.length ? h('button', { class: 'btn danger-ghost small', type: 'button', onclick: resetWordStats }, icon('retry'), 'Reset') : null)); })(),
+          hasWordStats() || ww.length ? h('button', { class: 'btn danger-ghost small', type: 'button', onclick: resetWordStats }, icon('retry'), 'Reset') : null), 'drill|weakwords'); })(),
       (() => { const lw = learnedList(); return lw.length ? drillCard('Strong learned words',
         h('div', { class: 'ww-body' }, h('span', { class: 'weak-words' }, lw.slice(0, 20).map(w => h('span', { class: 'ww good' }, w))), lw.length > 20 ? h('span', { class: 'small muted' }, '+ ' + (lw.length - 20) + ' more') : null),
-        () => startDrill('learned')) : null; })(),
+        () => startDrill('learned'), null, 'drill|learned') : null; })(),
       handCard(),
-      drillCard('Choose keys', h('span', { class: 'muted small' }, App.state.settings.pickKeys ? h('span', { class: 'kcs' }, Array.from(App.state.settings.pickKeys).slice(0, 12).map(c => TT.keycap(c.toUpperCase()))) : 'Pick the keys you want to practice.'), () => { location.hash = '#keys'; }),
-      drillCard('Steno basics', h('span', { class: 'muted small' }, 'The court reporters’ technique: press several keys at once to write a whole word.'), () => { location.hash = '#steno'; }));
+      drillCard('Choose keys', h('span', { class: 'muted small' }, App.state.settings.pickKeys ? h('span', { class: 'kcs' }, Array.from(App.state.settings.pickKeys).slice(0, 12).map(c => TT.keycap(c.toUpperCase()))) : 'Pick the keys you want to practice.'), () => { location.hash = '#keys'; }, null, 'drill|pick'),
+      drillCard('Steno basics', h('span', { class: 'muted small' }, 'The court reporters’ technique: press several keys at once to write a whole word.'), () => { location.hash = '#steno'; }, null, 'steno'));
     wrap.append(h('div', { class: 'sec-head row drills-head' }, h('h2', null, 'Quick drills'), lengthPicker()), drills);
     wrap.append(staticLessonsBlock());
 
@@ -3847,8 +3861,10 @@ h2, h3, .lr-title { font-weight: 800; }
     const hs = handStats();
     const weaker = hs.L != null && hs.R != null ? (hs.L < hs.R ? 'L' : 'R') : null;
     const pct = (a) => a == null ? '–' : Math.round(a * 1000) / 10 + '%';
-    const btn = (hand, label) => h('button', { class: 'btn small ' + (weaker === hand ? 'primary' : 'ghost'), type: 'button', onclick: () => startDrill(hand === 'L' ? 'left' : hand === 'R' ? 'right' : 'alternate') }, icon('play'), label);
-    return h('div', { class: 'panel drill hand-card' },
+    const done = doneTodaySet(), kindOf = (hand) => hand === 'L' ? 'left' : hand === 'R' ? 'right' : 'alternate';
+    const btn = (hand, label) => { const today = done.has('drill|' + kindOf(hand)); return h('button', { class: 'btn small ' + (weaker === hand ? 'primary' : 'ghost') + (today ? ' done-today' : ''), type: 'button', title: today ? DONE_TITLE : null, onclick: () => startDrill(kindOf(hand)) }, icon('play'), label); };
+    const allToday = ['L', 'R', 'LR'].every(x => done.has('drill|' + kindOf(x)));
+    return h('div', { class: 'panel drill hand-card' + (allToday ? ' done-today' : '') },
       h('h3', null, 'Train your hands'),
       h('div', { class: 'drill-body' },
         hs.L == null && hs.R == null ? h('span', { class: 'muted small' }, 'Words you type with only one hand. Both hands: one left-hand word, then one right-hand word.') :
@@ -3856,9 +3872,10 @@ h2, h3, .lr-title { font-weight: 800; }
       h('div', { class: 'cta-row' }, btn('L', 'Left hand'), btn('R', 'Right hand'), btn('LR', 'Both hands')));
   }
 
-  function drillCard(title, body, act, extra) {
+  function drillCard(title, body, act, extra, doneKey) {
     const start = h('button', { class: 'btn ghost small', type: 'button', disabled: !act, onclick: act || null }, icon('play'), 'Start');
-    return h('div', { class: 'panel drill' },
+    const today = !!doneKey && doneTodaySet().has(doneKey);
+    return h('div', { class: 'panel drill' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('h3', null, title), h('div', { class: 'drill-body' }, body),
       extra ? h('div', { class: 'cta-row' }, start, extra) : start);
   }
@@ -4040,7 +4057,8 @@ h2, h3, .lr-title { font-weight: 800; }
     const prog = App.state.textProg[t.id] || { best: 0 };
     const words = (t.body.match(/\S+/g) || []).length;
     const times = textTimes(t);
-    return h('li', { class: 'text-row' },
+    const today = doneTodaySet().has('text|' + t.id);
+    return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('div', { class: 'tr-main' },
         h('strong', null, t.title || 'Untitled text'),
         h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' WPM' : ''))),
