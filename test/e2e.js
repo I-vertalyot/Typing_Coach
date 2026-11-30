@@ -825,6 +825,50 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await ctx.close();
   }
 
+  console.log('\n21. Long texts stop after about 120 words');
+  {
+    const { ctx, page } = await newDevice(browser, { mock: false });
+    await page.goto(FILE + '#practice'); await page.waitForSelector('.drills');
+    await page.click('text=Add a text');
+    const long = Array.from({ length: 30 }, (_, i) => 'This is sentence number ' + (i + 1) + ' of my long text.').join(' '); // 270 words
+    await page.fill('#te-title', 'Long story'); await page.fill('#te-body', long);
+    await page.click('.editor .btn.primary');
+    const row = '.my-texts .text-row:has-text("Long story")';
+    ok((await page.textContent(row)).includes('3 parts'), 'a 270-word text has 3 parts');
+    await page.click(row + ' .btn.primary'); await page.waitForSelector('.tt-inner');
+    const p1 = await page.$$eval('.tt-inner .ch', els => els.map(e => e.textContent).join(''));
+    ok(p1.split(' ').length <= 120 && /\.$/.test(p1), 'part 1 has at most 120 words and ends with a sentence: ' + p1.split(' ').length);
+    await typeExercise(page);
+    ok((await page.textContent('.result')).includes('Continue now, or stop for today'), 'after a part it asks: continue or stop');
+    ok(await page.isVisible('.result .btn >> text=Stop for today'), 'Stop for today button');
+    await page.click('.result .btn >> text=Continue: part 2 of 3'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.ty-head')).includes('Part 2 of 3'), 'Continue opens part 2');
+    await typeExercise(page);
+    await page.click('.result .btn >> text=Stop for today'); await page.waitForSelector('.drills');
+    ok((await page.textContent(row)).includes('Continue part 3'), 'after stopping, the text continues at part 3');
+    ok(!(await page.$(row + '.done-today')), 'not done today until the last part');
+    ok((await page.textContent(row)).includes('Not finished yet'), 'not counted as finished yet');
+    await page.click(row + ' .btn.primary'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.ty-head')).includes('Part 3 of 3'), 'next time it starts at part 3');
+    await typeExercise(page);
+    ok((await page.textContent('.result')).includes('You finished the whole text'), 'the last part finishes the text');
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
+    ok((await page.textContent(row)).includes('Finished 1 time') && await page.$(row + '.done-today'), 'finished once, done today');
+    ok((await page.textContent(row)).includes('Again'), 'then it starts from the beginning again');
+    // a long static lesson works the same
+    await page.click('.lib-add');
+    await page.fill('#le-title', 'Long static'); await page.fill('#le-body', long);
+    await page.click('.lib-editor .btn.primary');
+    await page.click('.library .text-row:has-text("Long static") .btn.primary'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.ty-head')).includes('Part 1 of 3'), 'a long static lesson has parts of about 120 words');
+    await typeExercise(page);
+    ok(await page.isVisible('.result .btn >> text=Stop for today'), 'static lesson asks: continue or stop');
+    await page.click('.result .btn >> text=Stop for today'); await page.waitForSelector('.library');
+    ok((await page.textContent('.library .text-row:has-text("Long static")')).includes('Continue part 2'), 'static lesson continues at part 2');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL E2E CHECKS PASSED');
   process.exit(fails ? 1 : 0);

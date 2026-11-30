@@ -39,6 +39,26 @@
   };
 
   // Split long text into parts of about `target` characters, at sentence ends when possible.
+  // Split a long text into parts of about `max` words (default 120). A part ends at the end of a
+  // sentence when one falls in the last fifth of the part, else after exactly `max` words.
+  // The last part is never shorter than a quarter of `max`: it joins the part before.
+  TT.chunkWords = function (text, max) {
+    max = max || 120;
+    const words = String(text || '').trim().split(/ +/).filter(Boolean);
+    if (words.length <= max) return words.length ? [words.join(' ')] : [];
+    const parts = [];
+    let i = 0;
+    while (i < words.length) {
+      let end = Math.min(i + max, words.length);
+      if (end < words.length) {
+        for (let k = end; k > i + Math.floor(max * 0.8); k--) if (/[.!?]["')\]]*$/.test(words[k - 1])) { end = k; break; }
+      }
+      parts.push(words.slice(i, end));
+      i = end;
+    }
+    if (parts.length > 1 && parts[parts.length - 1].length < max / 4) { const tail = parts.pop(); parts[parts.length - 1] = parts[parts.length - 1].concat(tail); }
+    return parts.map(p => p.join(' '));
+  };
   TT.chunkText = function (text, target) {
     target = target || 260;
     const t = String(text || '').trim();

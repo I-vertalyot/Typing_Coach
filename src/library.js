@@ -6,7 +6,7 @@
  *     group: 'Everyday English',  // lessons with the same group are shown together
  *     title: 'My lesson',
  *     note: 'One short line shown above the text (optional).',
- *     text: 'The text to type. Aim for about 100 words (about 2 minutes). Longer texts are split into parts of about 700 characters.' },
+ *     text: 'The text to type. Aim for about 100 words (about 2 minutes). Longer texts stop after about 120 words and ask: continue or stop for today.' },
  *
  * Use plain keyboard characters. Smart quotes and long dashes are changed to keyboard characters automatically.
  */

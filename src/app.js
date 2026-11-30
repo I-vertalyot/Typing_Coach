@@ -1412,7 +1412,8 @@
 
   // ───────────────────────── Library (fixed lessons) ─────────────────────────
   // Lessons from src/library.js. The text never changes; only your results are saved (best per part).
-  const libParts = (l) => TT.chunkText(TT.cleanText(l.text, App.layout), 700);
+  const PART_WORDS = 120; // long lessons and texts stop after about this many words
+  const libParts = (l) => TT.chunkWords(TT.cleanText(l.text, App.layout).replace(/\s+/g, ' '), PART_WORDS);
   const libRec = (l) => (App.state.lessons['lib-' + l.id] && App.state.lessons['lib-' + l.id].ex) || {};
   function libInfo(l) {
     const parts = libParts(l), rec = libRec(l);
@@ -1540,8 +1541,14 @@
         }
         recordSession('library', l.id + ':' + pi, 'Static lesson: ' + l.title, st);
         const back = { label: 'Back to Practice', act: () => { if (location.hash === '#library') render(); else location.hash = '#library'; } };
+        if (stars >= 1 && !last) {
+          // a long lesson: continue now, or stop and continue another day from the next part
+          const stop = { label: 'Stop for today', act: back.act };
+          return { primary: { label: 'Continue: part ' + (pi + 2) + ' of ' + parts.length, act: () => startLibrary(l, pi + 1) }, secondary: stop,
+            message: 'Part ' + (pi + 1) + ' of ' + parts.length + ' done. Continue now, or stop for today and continue from part ' + (pi + 2) + ' next time.' };
+        }
         return {
-          primary: stars === 0 ? { label: 'Try again', act: () => startLibrary(l, pi) } : !last ? { label: 'Next part', act: () => startLibrary(l, pi + 1) } : back,
+          primary: stars === 0 ? { label: 'Try again', act: () => startLibrary(l, pi) } : back,
           secondary: stars === 0 ? back : { label: 'Try again', act: () => startLibrary(l, pi) }
         };
       }
@@ -1911,14 +1918,16 @@
     const prog = App.state.textProg[t.id] || { best: 0 };
     const words = (t.body.match(/\S+/g) || []).length;
     const times = textTimes(t);
+    const nParts = textParts(t).length, next = Math.min(prog.next || 0, nParts - 1);
     const today = doneTodaySet().has('text|' + t.id);
     return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('div', { class: 'tr-main' },
         h('strong', null, t.title || 'Untitled text', today ? todayPill() : null),
-        h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' WPM' : ''))),
+        h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (nParts > 1 ? ' · ' + nParts + ' parts' + (next ? ', next: part ' + (next + 1) : '') : '') + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' WPM' : ''))),
       h('span', { class: 'lib-count' + (times ? '' : ' zero'), title: 'Times you typed this text to the end' }, times ? 'Finished ' + times + (times === 1 ? ' time' : ' times') : 'Not finished yet'),
       h('div', { class: 'tr-actions' },
-        h('button', { class: 'btn primary small', type: 'button', onclick: () => startText(t) }, icon('play'), times ? 'Again' : 'Practice'),
+        h('button', { class: 'btn primary small', type: 'button', onclick: () => startText(t) }, icon('play'), next ? 'Continue part ' + (next + 1) : times ? 'Again' : 'Practice'),
+        next ? h('button', { class: 'btn ghost small', type: 'button', onclick: () => startText(t, 0) }, 'Start over') : null,
         own ? h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Edit ' + (t.title || 'text'), onclick: () => { editing = { id: t.id, title: t.title, body: t.body }; render(); } }, icon('edit')) : null,
         own ? h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Delete ' + (t.title || 'text'), onclick: () => deleteText(t) }, icon('trash')) : null));
   }
@@ -1987,32 +1996,42 @@
     render();
   }
 
-  function startText(t) {
-    const text = TT.cleanText(t.body, App.layout).trim();
-    if (!text) { TT.toast('This text has no characters your keyboard can type.'); return; }
+  const textParts = (t) => TT.chunkWords(TT.cleanText(t.body, App.layout).replace(/\s+/g, ' ').trim(), PART_WORDS);
+  function startText(t, pi) {
+    const parts = textParts(t);
+    if (!parts.length) { TT.toast('This text has no characters your keyboard can type.'); return; }
+    const prog0 = App.state.textProg[t.id] || {};
+    pi = Math.max(0, Math.min(pi == null ? (prog0.next || 0) : pi, parts.length - 1));
     const builtIn = !App.texts[t.id];
+    const last = pi === parts.length - 1;
     Typing.start({
-      kind: 'text', title: t.title || 'My text', sub: 'My text',
-      text, lang: builtIn ? 'en' : null, target: targetFor(25),
+      kind: 'text', title: t.title || 'My text', sub: parts.length > 1 ? 'Part ' + (pi + 1) + ' of ' + parts.length : 'My text',
+      text: parts[pi], lang: builtIn ? 'en' : null, target: targetFor(25),
       back: { label: 'Practice', href: '#practice' },
       complete(st, stars) {
         const prog = App.state.textProg[t.id] = App.state.textProg[t.id] || { next: 0, best: 0, laps: 0 };
         prog.best = Math.max(prog.best || 0, round1(st.wpm));
-        if (stars >= 1) {
+        if (stars >= 1 && last) {
           const times = textTimes(t) + 1;
           const D = App.state.libDoneByDev[App.dev] = App.state.libDoneByDev[App.dev] || {};
-          D['t_' + t.id] = (D['t_' + t.id] || 0) + (times - textTimes(t));
+          D['t_' + t.id] = (D['t_' + t.id] || 0) + 1;
           prog.laps = Math.max(prog.laps || 0, times); prog.next = 0;
-        }
-        recordSession('text', t.id, t.title || 'My text', st);
+        } else if (stars >= 1) prog.next = pi + 1;
+        // the whole text counts as done today only when its last part is typed
+        recordSession('text', last ? t.id : t.id + ':p' + pi, t.title || 'My text', st);
         const back = { label: 'Back to Practice', act: () => { location.hash = '#practice'; render(); } };
-        const res = stars >= 1 ? { primary: back, secondary: { label: 'Try again', act: () => startText(t) } }
-          : { primary: { label: 'Try again', act: () => startText(t) }, secondary: back };
+        if (stars >= 1 && !last) {
+          return { primary: { label: 'Continue: part ' + (pi + 2) + ' of ' + parts.length, act: () => startText(t, pi + 1) }, secondary: { label: 'Stop for today', act: back.act },
+            message: 'Part ' + (pi + 1) + ' of ' + parts.length + ' done. Continue now, or stop for today and continue from part ' + (pi + 2) + ' next time.' };
+        }
+        const res = stars >= 1 ? { primary: back, secondary: { label: 'Try again', act: () => startText(t, pi) } }
+          : { primary: { label: 'Try again', act: () => startText(t, pi) }, secondary: back };
         if (stars >= 1) res.message = 'You finished the whole text. Finished ' + textTimes(t) + (textTimes(t) === 1 ? ' time.' : ' times.');
         return res;
       }
     });
   }
+
 
 
   // Practice length: 0 = 18 words, otherwise seconds. Timed drills get enough words for 90 WPM.
