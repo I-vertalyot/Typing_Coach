@@ -1649,9 +1649,12 @@ h2, h3, .lr-title { font-weight: 800; }
       const a = (L.textProg || {})[id], b = (R.textProg || {})[id];
       if (a && !b) { S.textProg[id] = a; vsRemote = true; return; }
       if (b && !a) { S.textProg[id] = b; vsLocal = true; return; }
-      const m = { next: Math.max(a.next || 0, b.next || 0), best: Math.max(a.best || 0, b.best || 0), done: Math.max(a.done || 0, b.done || 0) };
-      if (JSON.stringify(m) !== JSON.stringify({ next: b.next || 0, best: b.best || 0, done: b.done || 0 })) vsRemote = true;
-      if (JSON.stringify(m) !== JSON.stringify({ next: a.next || 0, best: a.best || 0, done: a.done || 0 })) vsLocal = true;
+      // where to continue: the newest position wins (so finishing or a reset on one device is kept)
+      const newer = (a.at || 0) >= (b.at || 0) ? a : b;
+      const m = { next: (a.at || b.at) ? (newer.next || 0) : Math.max(a.next || 0, b.next || 0), at: Math.max(a.at || 0, b.at || 0), best: Math.max(a.best || 0, b.best || 0), laps: Math.max(a.laps || 0, b.laps || 0) };
+      const same = (x) => JSON.stringify(m) === JSON.stringify({ next: x.next || 0, at: x.at || 0, best: x.best || 0, laps: x.laps || 0 });
+      if (!same(b)) vsRemote = true;
+      if (!same(a)) vsLocal = true;
       S.textProg[id] = m;
     });
 
@@ -2922,7 +2925,14 @@ h2, h3, .lr-title { font-weight: 800; }
   // What you finished today: "kind|ref" from today's history (synced, so it works across devices).
   function doneTodaySet() {
     const d = TT.dayKey(Date.now()), out = new Set();
-    App.state.history.forEach(x => { if (x && TT.dayKey(x.t) === d) { out.add(x.k + '|' + x.r); out.add(x.k); } });
+    App.state.history.forEach(x => {
+      if (!x || TT.dayKey(x.t) !== d) return;
+      out.add(x.k + '|' + x.r); out.add(x.k);
+      // a part of a long text or static lesson counts as done for today
+      const r = String(x.r || '');
+      if (x.k === 'text' && r.includes(':p')) out.add('text|' + r.split(':p')[0] + ':p');
+      if (x.k === 'library') out.add('library|' + r.split(':')[0] + ':*');
+    });
     return out;
   }
   const DONE_TITLE = 'You did this today';
@@ -3605,7 +3615,9 @@ h2, h3, .lr-title { font-weight: 800; }
     const counted = (TT.sumByDevice(App.state.libDoneByDev || {})['l_' + l.id]) || 0;
     const lastRef = l.id + ':' + (parts.length - 1);
     const fromHistory = App.state.history.filter(x => x.k === 'library' && x.r === lastRef && (x.a || 0) >= 90).length;
-    return { parts: parts.length, done, stars: done === parts.length ? minS : 0, bestW, next: parts.findIndex((_, i) => !(rec[i] && rec[i].s >= 1)), times: Math.max(counted, fromHistory) };
+    const pos = App.state.textProg['lib:' + l.id];
+    const next = pos ? Math.min(pos.next || 0, parts.length - 1) : Math.max(0, parts.findIndex((_, i) => !(rec[i] && rec[i].s >= 1)));
+    return { parts: parts.length, done, stars: done === parts.length ? minS : 0, bestW, next, times: Math.max(counted, fromHistory) };
   }
   // Your own Library lessons are saved with your texts (lib: true), so they sync between devices.
   const MY_GROUP = 'My lessons';
@@ -3687,15 +3699,16 @@ h2, h3, .lr-title { font-weight: 800; }
         h('ul', { class: 'text-list' }, g.items.map(l => {
           const info = libInfo(l);
           const words = (l.text.match(/\S+/g) || []).length;
-          const today = doneTodaySet().has('library|' + l.id + ':' + (info.parts - 1));
+          const today = doneTodaySet().has('library|' + l.id + ':*');
           return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
             h('div', { class: 'tr-main' },
               h('strong', null, l.title, today ? todayPill() : null),
-              h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.done + ' of ' + info.parts + ' parts done' : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' WPM' : ''))),
+              h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.parts + ' parts' + (info.next > 0 ? ', next: part ' + (info.next + 1) : '') : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' WPM' : ''))),
             h('span', { class: 'lib-count' + (info.times ? '' : ' zero'), title: 'Times you finished this lesson' }, info.times ? 'Finished ' + info.times + (info.times === 1 ? ' time' : ' times') : 'Not finished yet'),
             h('div', { class: 'tr-actions' },
               info.stars ? TT.starRow(info.stars, 3) : null,
-              h('button', { class: 'btn primary small', type: 'button', onclick: () => startLibrary(l, info.next < 0 ? 0 : info.next) }, icon('play'), info.done && info.next > 0 ? 'Continue part ' + (info.next + 1) : info.stars ? 'Again' : 'Start'),
+              h('button', { class: 'btn primary small', type: 'button', onclick: () => startLibrary(l, info.next < 0 ? 0 : info.next) }, icon('play'), info.next > 0 ? 'Continue part ' + (info.next + 1) : info.stars ? 'Again' : 'Start'),
+              info.next > 0 ? resetPosButton('lib:' + l.id, l.title) : null,
               l.own ? h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Edit ' + l.title, onclick: () => { libEditing = { id: l.id, title: l.title, group: l.group, note: l.note, body: l.text }; render(); setTimeout(() => { const e = document.getElementById('le-title'); if (e) e.scrollIntoView({ block: 'center' }); }, 0); } }, icon('edit')) : null,
               l.own ? h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Delete ' + l.title, onclick: () => deleteLesson(l) }, icon('trash')) : null));
         }))));
@@ -3717,6 +3730,7 @@ h2, h3, .lr-title { font-weight: 800; }
         const prev = L.ex[pi] || { s: 0, w: 0, a: 0 };
         L.ex[pi] = { s: Math.max(prev.s, stars), w: Math.max(prev.w, round1(st.wpm)), a: Math.max(prev.a, round1(st.acc)) };
         const last = pi === parts.length - 1;
+        if (stars >= 1) setPos('lib:' + l.id, last ? 0 : pi + 1);
         if (last && stars >= 1) {
           const D = App.state.libDoneByDev[App.dev] = App.state.libDoneByDev[App.dev] || {};
           D['l_' + l.id] = Math.max(D['l_' + l.id] || 0, libInfo(l).times) + 1;
@@ -4101,7 +4115,7 @@ h2, h3, .lr-title { font-weight: 800; }
     const words = (t.body.match(/\S+/g) || []).length;
     const times = textTimes(t);
     const nParts = textParts(t).length, next = Math.min(prog.next || 0, nParts - 1);
-    const today = doneTodaySet().has('text|' + t.id);
+    const today = doneTodaySet().has('text|' + t.id) || doneTodaySet().has('text|' + t.id + ':p');
     return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('div', { class: 'tr-main' },
         h('strong', null, t.title || 'Untitled text', today ? todayPill() : null),
@@ -4109,7 +4123,7 @@ h2, h3, .lr-title { font-weight: 800; }
       h('span', { class: 'lib-count' + (times ? '' : ' zero'), title: 'Times you typed this text to the end' }, times ? 'Finished ' + times + (times === 1 ? ' time' : ' times') : 'Not finished yet'),
       h('div', { class: 'tr-actions' },
         h('button', { class: 'btn primary small', type: 'button', onclick: () => startText(t) }, icon('play'), next ? 'Continue part ' + (next + 1) : times ? 'Again' : 'Practice'),
-        next ? h('button', { class: 'btn ghost small', type: 'button', onclick: () => startText(t, 0) }, 'Start over') : null,
+        next ? resetPosButton(t.id, t.title || 'this text') : null,
         own ? h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Edit ' + (t.title || 'text'), onclick: () => { editing = { id: t.id, title: t.title, body: t.body }; render(); } }, icon('edit')) : null,
         own ? h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Delete ' + (t.title || 'text'), onclick: () => deleteText(t) }, icon('trash')) : null));
   }
@@ -4178,6 +4192,16 @@ h2, h3, .lr-title { font-weight: 800; }
     render();
   }
 
+  // Where a long text or static lesson continues: textProg[id].next, with the time it was set.
+  function setPos(id, next) {
+    const P = App.state.textProg[id] = App.state.textProg[id] || { next: 0, best: 0, laps: 0 };
+    P.next = next; P.at = Date.now();
+  }
+  function resetPosButton(id, name) {
+    return h('button', { class: 'btn ghost small', type: 'button', title: 'Start again from part 1', onclick: () => {
+      setPos(id, 0); saveState(); TT.toast('Progress reset. “' + name + '” starts from part 1.'); render();
+    } }, icon('retry'), 'Reset progress');
+  }
   const textParts = (t) => TT.chunkWords(TT.cleanText(t.body, App.layout).replace(/\s+/g, ' ').trim(), PART_WORDS);
   function startText(t, pi) {
     const parts = textParts(t);
@@ -4197,8 +4221,8 @@ h2, h3, .lr-title { font-weight: 800; }
           const times = textTimes(t) + 1;
           const D = App.state.libDoneByDev[App.dev] = App.state.libDoneByDev[App.dev] || {};
           D['t_' + t.id] = (D['t_' + t.id] || 0) + 1;
-          prog.laps = Math.max(prog.laps || 0, times); prog.next = 0;
-        } else if (stars >= 1) prog.next = pi + 1;
+          prog.laps = Math.max(prog.laps || 0, times); setPos(t.id, 0);
+        } else if (stars >= 1) setPos(t.id, pi + 1);
         // the whole text counts as done today only when its last part is typed
         recordSession('text', last ? t.id : t.id + ':p' + pi, t.title || 'My text', st);
         const back = { label: 'Back to Practice', act: () => { location.hash = '#practice'; render(); } };

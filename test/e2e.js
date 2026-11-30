@@ -846,7 +846,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await typeExercise(page);
     await page.click('.result .btn >> text=Stop for today'); await page.waitForSelector('.drills');
     ok((await page.textContent(row)).includes('Continue part 3'), 'after stopping, the text continues at part 3');
-    ok(!(await page.$(row + '.done-today')), 'not done today until the last part');
+    ok(await page.$(row + '.done-today'), 'typing a part marks the text done for today');
     ok((await page.textContent(row)).includes('Not finished yet'), 'not counted as finished yet');
     await page.click(row + ' .btn.primary'); await page.waitForSelector('.tt-inner');
     ok((await page.textContent('.ty-head')).includes('Part 3 of 3'), 'next time it starts at part 3');
@@ -864,7 +864,23 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await typeExercise(page);
     ok(await page.isVisible('.result .btn >> text=Stop for today'), 'static lesson asks: continue or stop');
     await page.click('.result .btn >> text=Stop for today'); await page.waitForSelector('.library');
-    ok((await page.textContent('.library .text-row:has-text("Long static")')).includes('Continue part 2'), 'static lesson continues at part 2');
+    const srow = '.library .text-row:has-text("Long static")';
+    ok((await page.textContent(srow)).includes('Continue part 2'), 'static lesson continues at part 2');
+    ok(await page.$(srow + '.done-today'), 'a part of a static lesson marks it done for today');
+    await page.click(srow + ' .btn >> text=Reset progress');
+    ok((await page.textContent(srow)).includes('Again') || (await page.textContent(srow)).includes('Start'), 'Reset progress: the static lesson starts from part 1');
+    await page.click(srow + ' .btn.primary'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.ty-head')).includes('Part 1 of 3'), 'after reset it opens part 1');
+    await page.click('.ty-head .back'); await page.waitForSelector('.drills');
+    // reset a text in the middle
+    await page.click(row + ' .btn.primary'); await page.waitForSelector('.tt-inner');
+    await typeExercise(page);
+    await page.click('.result .btn >> text=Stop for today'); await page.waitForSelector('.drills');
+    ok((await page.textContent(row)).includes('Continue part 2'), 'text continues at part 2');
+    await page.click(row + ' .btn >> text=Reset progress');
+    ok(!(await page.textContent(row)).includes('Continue part') && !(await page.$(row + ' .btn >> text=Reset progress')), 'Reset progress: the text starts from part 1');
+    const tp = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.state.v1')).textProg);
+    ok(Object.values(tp).every(x => x.next === 0 && x.at > 0), 'the reset position is saved with its time (newest wins in sync)');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }

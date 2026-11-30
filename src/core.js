@@ -334,9 +334,12 @@
       const a = (L.textProg || {})[id], b = (R.textProg || {})[id];
       if (a && !b) { S.textProg[id] = a; vsRemote = true; return; }
       if (b && !a) { S.textProg[id] = b; vsLocal = true; return; }
-      const m = { next: Math.max(a.next || 0, b.next || 0), best: Math.max(a.best || 0, b.best || 0), done: Math.max(a.done || 0, b.done || 0) };
-      if (JSON.stringify(m) !== JSON.stringify({ next: b.next || 0, best: b.best || 0, done: b.done || 0 })) vsRemote = true;
-      if (JSON.stringify(m) !== JSON.stringify({ next: a.next || 0, best: a.best || 0, done: a.done || 0 })) vsLocal = true;
+      // where to continue: the newest position wins (so finishing or a reset on one device is kept)
+      const newer = (a.at || 0) >= (b.at || 0) ? a : b;
+      const m = { next: (a.at || b.at) ? (newer.next || 0) : Math.max(a.next || 0, b.next || 0), at: Math.max(a.at || 0, b.at || 0), best: Math.max(a.best || 0, b.best || 0), laps: Math.max(a.laps || 0, b.laps || 0) };
+      const same = (x) => JSON.stringify(m) === JSON.stringify({ next: x.next || 0, at: x.at || 0, best: x.best || 0, laps: x.laps || 0 });
+      if (!same(b)) vsRemote = true;
+      if (!same(a)) vsLocal = true;
       S.textProg[id] = m;
     });
 
