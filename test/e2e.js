@@ -33,7 +33,8 @@ async function newDevice(browser, { mock = true, dark = false, width = 1280, hei
   page.on('pageerror', e => page.errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|net::/.test(m.text())) page.errors.push(m.text()); });
   await page.goto(FILE);
-  await page.waitForSelector('.lessons');
+  await page.waitForSelector('.drills'); // the app opens on Practice
+  await page.goto(FILE + '#learn'); await page.waitForSelector('.lessons');
   return { ctx, page };
 }
 

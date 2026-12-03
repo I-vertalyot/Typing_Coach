@@ -415,7 +415,7 @@
       NAV.map(([id, label]) => h('a', { href: '#' + id, class: 'nav-link', dataset: { nav: id } }, label)));
     const header = h('header', { class: 'top' },
       h('div', { class: 'top-in' },
-        h('a', { class: 'brand', href: '#learn', 'aria-label': 'Typing Coach, home' },
+        h('a', { class: 'brand', href: '#practice', 'aria-label': 'Typing Coach, home' },
           h('span', { class: 'kc brand-kc', 'aria-hidden': 'true' }, 'T'), h('span', { class: 'brand-w', 'aria-hidden': 'true' }, 'yping Coach')),
         nav,
         h('div', { class: 'timer-wrap', id: 'timer-wrap' }),
@@ -487,9 +487,9 @@
     const hash = (location.hash || '').replace('#', '');
     const m = hash.match(/^lesson-(\d+)$/);
     if (m) return { view: 'lesson', idx: Math.min(COURSE.length, Math.max(1, +m[1])) - 1 };
-    if (['practice', 'coach', 'progress', 'options', 'steno', 'keys'].includes(hash)) return { view: hash };
+    if (['learn', 'practice', 'coach', 'progress', 'options', 'steno', 'keys'].includes(hash)) return { view: hash };
     if (hash === 'library') return { view: 'practice', scrollTo: 'static-lessons' };
-    return { view: 'learn' };
+    return { view: 'practice' }; // the app opens on Practice
   }
   function render() {
     App.needsRender = false;
@@ -518,7 +518,7 @@
     const a = e.target.closest && e.target.closest('a[href^="#"]');
     if (!a || e.defaultPrevented) return;
     const href = a.getAttribute('href');
-    if (href === location.hash || (href === '#learn' && !location.hash)) {
+    if (href === location.hash || (href === '#practice' && !location.hash)) {
       e.preventDefault();
       render();
       window.scrollTo(0, 0);
