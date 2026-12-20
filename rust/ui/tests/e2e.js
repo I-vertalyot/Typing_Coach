@@ -97,7 +97,7 @@ async function main() {
   console.log('3. Drills, timer, done today');
   {
     const { ctx, page } = await newPage();
-    await page.click('.drill:has-text("Common English words") > button'); await page.waitForSelector('.tt-inner');
+    await page.click('.drill:has-text("Common English words") button:has-text("Start")'); await page.waitForSelector('.tt-inner');
     ok((await chars(page)).split(' ').length === 18, 'untimed drill: 18 words');
     await typeAll(page);
     await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
