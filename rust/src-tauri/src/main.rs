@@ -27,7 +27,7 @@ struct Inner {
 
 type Shared = Arc<Mutex<Inner>>;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct SyncInfo {
     app: bool,

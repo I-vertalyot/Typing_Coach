@@ -36,6 +36,11 @@ jobs:
           curl -sSL https://github.com/trunk-rs/trunk/releases/latest/download/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
           trunk --version
       - run: trunk build --release --public-url ./
+      - name: Browser tests
+        run: |
+          npm init -y >/dev/null && npm install --no-save playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tests/e2e.js dist
       - uses: actions/upload-artifact@v4
         with: { name: ui-dist, path: rust/ui/dist, retention-days: 30 }
 

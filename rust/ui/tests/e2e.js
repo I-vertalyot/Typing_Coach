@@ -1,0 +1,218 @@
+// Browser tests for the Rust/WebAssembly interface (the same page the Mac app shows).
+// Run: node rust/ui/tests/e2e.js <path to the built dist folder>
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const DIST = path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist'));
+let failed = 0;
+const ok = (cond, msg) => { if (cond) console.log('  ok', msg); else { failed++; console.log('  FAIL', msg); } };
+
+function serve() {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (p === '/') p = '/index.html';
+    const f = path.join(DIST, p);
+    if (!f.startsWith(DIST) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise(r => srv.listen(0, () => r(srv)));
+}
+
+async function main() {
+  const srv = await serve();
+  const URL = 'http://localhost:' + srv.address().port + '/';
+  const browser = await chromium.launch();
+  const newPage = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+    const page = await ctx.newPage();
+    page.errors = [];
+    page.on('pageerror', e => page.errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error' && !/ERR_|net::|Failed to load/.test(m.text())) page.errors.push(m.text()); });
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__ttReady === true);
+    return { ctx, page };
+  };
+  const chars = (page) => page.$$eval('.tt-inner .ch', els => els.map(e => e.textContent).join(''));
+  const typeAll = async (page, { mistakes = 0 } = {}) => {
+    const t = await chars(page);
+    let m = mistakes;
+    for (const c of t) {
+      if (m > 0 && c !== ' ') { await page.keyboard.type(c === 'q' ? 'w' : 'q'); m--; }
+      await page.keyboard.type(c);
+    }
+    await page.waitForSelector('.result:not([hidden])');
+  };
+  const state = (page) => page.evaluate(() => JSON.parse(window.wasmBindings ? window.wasmBindings.ttDebug('state') : '{}'));
+  const go = async (page, hash) => { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(80); };
+
+  console.log('1. Opens on Practice, top bar');
+  {
+    const { ctx, page } = await newPage();
+    ok(await page.isVisible('.drills'), 'the app opens on the Practice page');
+    ok((await page.textContent('.nav-link.on')).includes('Practice'), 'Practice is the active tab');
+    ok(await page.isVisible('.timer-btn') && await page.isVisible('.today-chip'), 'timer and stopwatch in the top bar');
+    ok((await page.textContent('#sync-btn')).includes('Saved on this device'), 'in a browser: saved on this device');
+    ok(!(await page.$('.drill:has-text("Steno")')), 'no Steno basics');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('2. Learn and a lesson');
+  {
+    const { ctx, page } = await newPage();
+    await go(page, '#learn'); await page.waitForSelector('.lessons');
+    ok(await page.$$eval('.lesson-row', e => e.length) === 16, '16 lessons');
+    ok(!/claude/i.test(await page.textContent('#app')), 'no Claude mentions');
+    await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
+    ok(await page.$$eval('.key.is-new', e => e.length) >= 7, 'new keys marked on the keyboard');
+    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
+    const t = await chars(page);
+    ok(t.startsWith('fff jjj'), 'exercise 1 text: ' + t.slice(0, 20));
+    ok((await page.textContent('.ty-hint')).includes('left index finger'), 'hint names the finger');
+    ok(await page.$('.key.next[data-code="KeyF"]'), 'next key lit on the keyboard');
+    await page.keyboard.type('f');
+    ok(await page.$('.ch.done'), 'typed character marked');
+    await page.keyboard.type('x');
+    ok(await page.$('.ch.slip'), 'a wrong key is marked, the cursor waits');
+    await typeAll(page);
+    ok((await page.textContent('.result')).includes('keys per minute'), 'result in keys per minute');
+    const st = await state(page);
+    ok(st.history.length === 1 && st.lessons['home-row'].ex['0'].s >= 1, 'exercise saved with stars');
+    await page.keyboard.press('Enter'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.ty-head')).includes('Exercise 2 of 5'), 'Enter: next exercise');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.lesson-grid');
+    ok(true, 'Esc leaves the exercise');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.lessons');
+    ok(true, 'Esc on a lesson page goes to all lessons');
+    ok(await page.$('.lesson-row .stars, .lesson-row .prog-pill:not(.empty)'), 'lesson shows progress');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('3. Drills, timer, done today');
+  {
+    const { ctx, page } = await newPage();
+    await page.click('.drill:has-text("Common English words") > button'); await page.waitForSelector('.tt-inner');
+    ok((await chars(page)).split(' ').length === 18, 'untimed drill: 18 words');
+    await typeAll(page);
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
+    ok(await page.$('.drill.done-today:has-text("Common English words")'), 'drill done today is marked');
+    await page.click('.timer-btn'); await page.click('#menu-pop-timer .len-opt >> text=1 min');
+    ok((await page.textContent('.timer-btn')).includes('1 min'), 'timer set from the top bar');
+    await page.click('.hand-card .btn >> text=Both hands'); await page.waitForSelector('.tt-inner');
+    const w = (await chars(page)).split(' ');
+    const L = (x) => /^[qwertasdfgzxcvb]+$/.test(x), R = (x) => /^[yuiophjklnm]+$/.test(x);
+    ok(w.length > 50 && w.every((x, i) => i % 2 === 0 ? L(x) : R(x)), 'Both hands: left word, right word; timed drill is long');
+    ok((await page.textContent('.tt-stats')).includes('left'), 'timed drill counts down');
+    await page.keyboard.type(w[0][0]);
+    await page.waitForTimeout(1200);
+    ok(await page.$('.today-chip.running'), 'stopwatch runs while typing');
+    await page.click('.timer-btn'); await page.click('#menu-pop-timer .len-opt >> text=Off');
+    await page.waitForTimeout(100);
+    ok((await chars(page)).split(' ').length === 18, 'changing the timer in a drill restarts it');
+    await go(page, '#lesson-2'); await page.waitForSelector('.lesson-grid');
+    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
+    ok(await page.$('.timer-btn.not-here'), 'timer does not apply to lesson exercises');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('4. Weak words');
+  {
+    const { ctx, page } = await newPage();
+    await page.click('.ww-add');
+    await page.fill('#ww-input', 'because, through 123 teacher');
+    await page.click('.dialog .btn.primary');
+    ok((await page.textContent('#toast')).includes('Skipped: 123'), 'non-letter words skipped');
+    const list = await page.$$eval('.weak-words .ww', e => e.map(x => x.firstChild.textContent.trim()));
+    ok(list.length === 3 && list.includes('through'), 'added words listed: ' + list.join(' '));
+    await page.click('[aria-label="Remove through"]');
+    ok(!(await page.$('[aria-label="Remove through"]')), 'remove a word with ×');
+    await page.click('.drill:has-text("Your weak words") >> text=Start'); await page.waitForSelector('.tt-inner');
+    const d = (await chars(page)).split(' ');
+    ok(d.filter(x => x === 'because').length === 7 && d.filter(x => x === 'teacher').length === 7, 'every weak word 7 times');
+    ok(d.every((x, i) => i === 0 || x !== d[i - 1]), 'never the same word twice in a row');
+    ok(await page.isVisible('.ty-note >> text=Reset weak words'), 'reset button on the drill');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('5. Texts and static lessons');
+  {
+    const { ctx, page } = await newPage();
+    const long = Array.from({ length: 30 }, (_, i) => 'This is sentence number ' + (i + 1) + ' of my long text.').join(' ');
+    await page.click('text=Add a text');
+    await page.fill('#te-title', 'Long story'); await page.fill('#te-body', long);
+    await page.click('.editor .btn.primary');
+    const row = '.my-texts .text-row:has-text("Long story")';
+    ok((await page.textContent(row)).includes('3 parts'), 'a 270-word text has 3 parts');
+    await page.click(row + ' .btn.primary'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.ty-head')).includes('Part 1 of 3'), 'part 1 of 3');
+    await typeAll(page);
+    ok((await page.textContent('.result')).includes('Continue now, or stop for today'), 'asks: continue or stop');
+    await page.click('.result .btn >> text=Stop for today'); await page.waitForSelector('.drills');
+    ok((await page.textContent(row)).includes('Continue part 2'), 'continues at part 2');
+    ok(await page.$(row + '.done-today'), 'a part marks it done today');
+    await page.click(row + ' .btn >> text=Reset progress');
+    ok(!(await page.textContent(row)).includes('Continue part'), 'Reset progress starts from part 1');
+    ok(await page.$$eval('#static-lessons .text-row', e => e.length) === 9, '9 built-in static lessons');
+    await page.click('.lib-add');
+    await page.fill('#le-title', 'Studio notes'); await page.fill('#le-body', 'Set the gain first, then check the levels.');
+    await page.click('.lib-editor .btn.primary');
+    ok((await page.textContent('#static-lessons')).includes('My lessons') && (await page.textContent('#static-lessons')).includes('Studio notes'), 'own static lesson added in My lessons');
+    await page.click('#static-lessons .text-row:has-text("Studio notes") .btn.primary'); await page.waitForSelector('.tt-inner');
+    await typeAll(page);
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('#static-lessons');
+    ok((await page.textContent('#static-lessons .text-row:has-text("Studio notes")')).includes('Finished 1 time'), 'finished counter');
+    await page.click('[aria-label="Delete Studio notes"]'); await page.click('.dialog .btn.danger');
+    ok(!(await page.textContent('#static-lessons')).includes('Studio notes'), 'own lesson deleted');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('6. Metronome, options, progress, backup');
+  {
+    const { ctx, page } = await newPage();
+    await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
+    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.metro-btn');
+    await page.click('.metro-btn'); await page.click('#menu-pop-metro .len-opt >> text=150 KPM');
+    ok((await page.textContent('.metro-btn')).includes('150 KPM'), 'metronome in keys per minute');
+    await page.keyboard.type('f');
+    await page.waitForTimeout(1000);
+    const beats = await page.evaluate(() => window.wasmBindings.ttDebug('metroBeats'));
+    ok(beats >= 3 && beats <= 5, 'one beat every 0.4 s at 150 KPM: ' + beats);
+    await go(page, '#options'); await page.waitForSelector('.options');
+    ok((await page.textContent('#sync-panel')).includes('browser'), 'sync panel explains the browser copy');
+    await page.click('label[for="opt-theme-dark"]');
+    ok(await page.evaluate(() => document.documentElement.classList.contains('force-dark')), 'theme switch');
+    await page.selectOption('#opt-layout', 'cz');
+    ok((await page.textContent('#toast')).includes('Czech'), 'layout changed');
+    await go(page, '#lesson-14'); await page.waitForSelector('.lesson-grid');
+    ok((await page.textContent('.lesson-intro')).includes('ě'), 'Czech number row lesson');
+    // restore a backup from the web version
+    await go(page, '#options'); await page.waitForSelector('.options');
+    await page.click('text=Restore a backup');
+    const web = { app: 'type-and-talk', v: 1, state: { history: [{ id: 'web1', t: Date.now() - 5000, k: 'drill', r: 'common', title: 'From the web', w: 30, a: 98, c: 100, d: 60 }] }, texts: { tw: { title: 'Web text', body: 'Hello there.', updatedAt: 1 } } };
+    await page.fill('.dialog textarea', JSON.stringify(web));
+    await page.click('.dialog .btn.primary');
+    ok((await page.textContent('#toast')).includes('Backup restored'), 'web backup restored');
+    await go(page, '#progress'); await page.waitForSelector('.progress');
+    ok((await page.textContent('.progress')).includes('From the web') && (await page.textContent('.progress')).includes('keys per minute'), 'progress shows the restored history in KPM');
+    ok(await page.$('.chart-svg') && await page.$('.kb.heatmap'), 'charts and heat map');
+    await go(page, '#practice'); await page.waitForSelector('.my-texts');
+    ok((await page.textContent('.my-texts')).includes('Web text'), 'restored text listed');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  await browser.close();
+  srv.close();
+  console.log(failed ? '\n' + failed + ' FAILED' : '\nALL RUST UI CHECKS PASSED');
+  process.exit(failed ? 1 : 0);
+}
+main().catch(e => { console.error(e); process.exit(1); });
