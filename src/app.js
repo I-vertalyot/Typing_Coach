@@ -419,12 +419,37 @@
           h('span', { class: 'kc brand-kc', 'aria-hidden': 'true' }, 'T'), h('span', { class: 'brand-w', 'aria-hidden': 'true' }, 'yping Coach')),
         nav,
         h('div', { class: 'timer-wrap', id: 'timer-wrap' }),
+        h('div', { class: 'today-wrap', id: 'today-wrap' }),
         h('div', { class: 'sync-wrap' },
           h('button', { class: 'sync', id: 'sync-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sync-pop', onclick: toggleSyncPop }),
           h('div', { class: 'sync-pop', id: 'sync-pop', hidden: true }))));
     app.append(header, h('main', { id: 'view', class: 'view', tabindex: '-1' }));
     renderSyncChip();
     renderTimerChip();
+    renderTodayChip();
+    setInterval(renderTodayChip, 1000);
+  }
+  // Stopwatch: how long you typed today, on all your devices, plus the exercise you are typing now.
+  const fmtLong = (ms) => { const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60; return (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm)) + ':' + String(ss).padStart(2, '0'); };
+  function todayTypingMs() { return todaySeconds() * 1000 + (Typing.liveMs ? Typing.liveMs() : 0); }
+  function renderTodayChip() {
+    const w = document.getElementById('today-wrap');
+    if (!w) return;
+    const on = App.state.settings.showToday !== false;
+    w.hidden = !on;
+    if (!on) return;
+    let chip = w.firstChild;
+    if (!chip) {
+      chip = h('span', { class: 'today-chip', role: 'timer', title: 'Time you typed today, on all your devices. It runs while you type.' },
+        icon('clock'), h('span', { class: 'today-lbl' }, 'Today'), h('strong', { class: 'today-time' }, '0:00'));
+      w.append(chip);
+    }
+    const live = !!(Typing.liveMs && Typing.liveMs());
+    chip.classList.toggle('running', live);
+    const t = fmtLong(todayTypingMs());
+    const el = chip.querySelector('.today-time');
+    if (el.textContent !== t) el.textContent = t;
+    chip.setAttribute('aria-label', 'Typed today: ' + t + (live ? ', running' : ''));
   }
   function setActiveNav(id) {
     document.querySelectorAll('.nav-link').forEach(a => {
@@ -487,7 +512,7 @@
     const hash = (location.hash || '').replace('#', '');
     const m = hash.match(/^lesson-(\d+)$/);
     if (m) return { view: 'lesson', idx: Math.min(COURSE.length, Math.max(1, +m[1])) - 1 };
-    if (['learn', 'practice', 'coach', 'progress', 'options', 'steno', 'keys'].includes(hash)) return { view: hash };
+    if (['learn', 'practice', 'coach', 'progress', 'options', 'keys'].includes(hash)) return { view: hash };
     if (hash === 'library') return { view: 'practice', scrollTo: 'static-lessons' };
     return { view: 'practice' }; // the app opens on Practice
   }
@@ -498,7 +523,7 @@
     App.view = r.view;
     App.keyHandler = null;
     renderTimerChip();
-    setActiveNav(r.view === 'lesson' || r.view === 'coach' ? 'learn' : r.view === 'steno' || r.view === 'keys' ? 'practice' : r.view);
+    setActiveNav(r.view === 'lesson' || r.view === 'coach' ? 'learn' : r.view === 'keys' ? 'practice' : r.view);
     App.keyUpHandler = null;
     const view = document.getElementById('view');
     view.textContent = '';
@@ -509,7 +534,6 @@
     else if (r.view === 'coach') renderCoach(view);
     else if (r.view === 'progress') renderProgress(view);
     else if (r.view === 'options') renderOptions(view);
-    else if (r.view === 'steno') renderSteno(view);
     else if (r.view === 'keys') renderPickKeys(view);
   }
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -526,7 +550,9 @@
   });
 
   // ───────────────────────── Small view helpers ─────────────────────────
-  const fmtWpm = (w) => String(Math.round(w || 0));
+  // Speed is shown in keys per minute (KPM). Inside the app it is kept in words per minute (1 word = 5 keys).
+  const fmtWpm = (w) => String(Math.round((w || 0) * 5));
+  const kpm = (w) => Math.round((w || 0) * 5);
   const fmtAcc = (a) => (a >= 99.95 ? '100' : (Math.round((a || 0) * 10) / 10).toFixed(1)) + '%';
   const fmtClock = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const firstName = () => { const n = (P.me && P.me.name) || ''; return n.split(' ')[0]; };
@@ -664,7 +690,7 @@
       const e = rec[0];
       add(side, h('h3', null, 'Your task'),
         h('p', null, 'Write a request, get feedback, then type the better version.'),
-        e ? h('p', { class: 'done-line' }, icon('check'), 'Done · ' + fmtWpm(e.w) + ' WPM') : null,
+        e ? h('p', { class: 'done-line' }, icon('check'), 'Done · ' + fmtWpm(e.w) + ' KPM') : null,
         h('a', { class: 'btn primary big', href: '#coach' }, icon('edit'), 'Open the writing coach'));
     } else {
       side.append(h('h3', null, 'Exercises'));
@@ -678,7 +704,7 @@
             h('span', { class: 'ex-stat' }, r ? TT.starRow(r.s, 3) : h('span', { class: 'muted small' }, 'Start')))));
       });
       side.append(ol,
-        h('p', { class: 'small muted' }, '3 stars: 97% accuracy and ' + targetFor(l.wpm) + ' words per minute.'),
+        h('p', { class: 'small muted' }, '3 stars: 97% accuracy and ' + kpm(targetFor(l.wpm)) + ' keys per minute.'),
         h('button', { class: 'btn primary big', type: 'button', onclick: () => startLesson(idx) }, icon('play'),
           info.complete ? 'Practice again' : info.started ? 'Continue' : 'Start lesson'));
     }
@@ -803,7 +829,7 @@
   // One beat per key: at W words per minute that is W × 5 keys a minute. Every 5th beat is
   // accented, like one word. It starts with your first key and stops when the exercise ends.
   // settings.metronome: 0 = off, -1 = your speed + 10%, otherwise a speed in WPM.
-  const METRO_OPTIONS = [[0, 'Off'], [-1, 'My speed + 10%'], [15, '15 WPM'], [20, '20 WPM'], [25, '25 WPM'], [30, '30 WPM'], [35, '35 WPM'], [40, '40 WPM'], [50, '50 WPM'], [60, '60 WPM'], [70, '70 WPM'], [80, '80 WPM']];
+  const METRO_OPTIONS = [[0, 'Off'], [-1, 'My speed + 10%'], [15, '75 KPM'], [20, '100 KPM'], [25, '125 KPM'], [30, '150 KPM'], [35, '175 KPM'], [40, '200 KPM'], [50, '250 KPM'], [60, '300 KPM'], [70, '350 KPM'], [80, '400 KPM']];
   function recentWpm() {
     const h = App.state.history.filter(x => x.w > 0 && x.a >= 85).slice(-10);
     if (!h.length) return 0;
@@ -860,6 +886,7 @@
     },
     stop() {
       this.active = false;
+      this.liveMs = null;
       Metro.stop();
       clearInterval(this.timer);
       clearTimeout(this.endTimer);
@@ -917,7 +944,7 @@
     const statW = h('strong', null, '–'), statA = h('strong', null, '100%'), statT = h('strong', null, sess.timeLimit ? fmtClock(sess.timeLimit * 1000) : '0:00');
     const bar = h('span');
     const stats = h('div', { class: 'tt-stats' },
-      h('span', { class: 'stat' }, statW, h('span', null, 'words per minute')),
+      h('span', { class: 'stat' }, statW, h('span', null, 'keys per minute')),
       h('span', { class: 'stat' }, statA, h('span', null, 'accuracy')),
       h('span', { class: 'stat' }, statT, h('span', null, sess.timeLimit ? 'left' : 'time')),
       h('span', { class: 'tt-prog', 'aria-hidden': 'true' }, bar));
@@ -1097,12 +1124,12 @@
         h('div', { class: 'res-top' },
           h('div', null, h('h2', null, titles[stars]), TT.starRow(stars, 3)),
           h('div', { class: 'res-nums' },
-            h('span', { class: 'rn' }, h('strong', null, fmtWpm(st.wpm)), h('span', null, 'words per minute')),
+            h('span', { class: 'rn' }, h('strong', null, fmtWpm(st.wpm)), h('span', null, 'keys per minute')),
             h('span', { class: 'rn' }, h('strong', null, fmtAcc(st.acc)), h('span', null, 'accuracy')),
             h('span', { class: 'rn' }, h('strong', null, fmtClock(st.ms)), h('span', null, 'time')))),
         missList.length ? h('p', { class: 'res-miss' }, 'Practice these keys: ', missList.map(c => h('span', { class: 'miss' }, TT.keycap(c === ' ' ? 'Space' : c, c === ' ' ? 'wide' : ''), '×' + misses[c]))) :
           h('p', { class: 'res-miss' }, 'No mistakes. Great control!'),
-        sess.target ? h('p', { class: 'small muted' }, '3 stars: 97% accuracy and ' + sess.target + ' words per minute.') : null,
+        sess.target ? h('p', { class: 'small muted' }, '3 stars: 97% accuracy and ' + kpm(sess.target) + ' keys per minute.') : null,
         out.lessonDone ? h('div', { class: 'res-lesson' },
           h('strong', null, 'Lesson complete!'), ' You learned: ',
           h('span', { class: 'tag en' }, 'English'), out.lessonDone.en.h) : null,
@@ -1167,6 +1194,7 @@
     requestAnimationFrame(() => { measure(); paintCursor(); updateStats(); try { textEl.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); lastTop = -1; scrollLine(); });
     Typing.timer = setInterval(() => { if (start && !done) updateStats(); }, 250);
+    Typing.liveMs = () => (start && !done ? curMs() : 0);
   }
 
   function speak(text, lang) {
@@ -1192,230 +1220,6 @@
     if (App.keyHandler) App.keyHandler(e);
     else if (e.key === 'Escape' && App.view === 'lesson') { e.preventDefault(); location.hash = '#learn'; }
   });
-
-  // ───────────────────────── Steno basics (court reporters' machine shorthand) ─────────────────────────
-  // Plover's keyboard mapping: physical keys (event.code) → steno keys. Works on any layout.
-  const STENO_MAP = {
-    KeyQ: 'S-', KeyA: 'S-', KeyW: 'T-', KeyS: 'K-', KeyE: 'P-', KeyD: 'W-', KeyR: 'H-', KeyF: 'R-',
-    KeyT: '*', KeyY: '*', KeyG: '*', KeyH: '*', KeyC: 'A-', KeyV: 'O-', KeyN: '-E', KeyM: '-U',
-    KeyU: '-F', KeyJ: '-R', KeyI: '-P', KeyK: '-B', KeyO: '-L', KeyL: '-G', KeyP: '-T', Semicolon: '-S',
-    BracketLeft: '-D', Quote: '-Z',
-    Digit1: '#', Digit2: '#', Digit3: '#', Digit4: '#', Digit5: '#', Digit6: '#', Digit7: '#', Digit8: '#', Digit9: '#', Digit0: '#'
-  };
-  const STENO_ORDER = ['#', 'S-', 'T-', 'K-', 'P-', 'W-', 'H-', 'R-', 'A-', 'O-', '*', '-E', '-U', '-F', '-R', '-P', '-B', '-L', '-G', '-T', '-S', '-D', '-Z'];
-  const stenoLetter = (k) => k.replace('-', '');
-  // Set of steno keys → written stroke, e.g. {K-, A-, -T} → "KAT", {-T} → "-T".
-  function strokeString(keys) {
-    let left = '', mid = '', right = '';
-    STENO_ORDER.forEach(k => {
-      if (!keys.has(k)) return;
-      if (['A-', 'O-', '*', '-E', '-U'].includes(k)) mid += stenoLetter(k);
-      else if (k === '#' || k.endsWith('-')) left += stenoLetter(k);
-      else right += stenoLetter(k);
-    });
-    return left + mid + (right && !mid ? '-' : '') + right;
-  }
-  // Written stroke → set of steno keys.
-  function parseStroke(str) {
-    const set = new Set();
-    let i = 0;
-    for (const ch of str) {
-      if (ch === '-') { i = Math.max(i, STENO_ORDER.indexOf('-F')); continue; }
-      let j = i;
-      while (j < STENO_ORDER.length && stenoLetter(STENO_ORDER[j]) !== ch) j++;
-      if (j >= STENO_ORDER.length) return null;
-      set.add(STENO_ORDER[j]); i = j + 1;
-    }
-    return set;
-  }
-  TT.strokeString = strokeString; TT.parseStroke = parseStroke;
-
-  const STENO_LESSONS = [
-    { id: 'steno-1', title: 'The steno keys', info: 'One key per stroke. Press it, then let go. Read the key name: S, T, K... The dash shows the right hand: -F, -T.',
-      items: ['S', 'T', 'K', 'P', 'W', 'H', 'R', 'A', 'O', 'E', 'U', '*', '-F', '-R', '-P', '-B', '-L', '-G', '-T', '-S', '-D', '-Z'].map(s => [s, s]) },
-    { id: 'steno-2', title: 'One key, one word', info: 'The most common words need just one key. This is why court reporters are so fast.',
-      items: [['is', 'S'], ['it', 'T'], ['can', 'K'], ['with', 'W'], ['are', 'R'], ['the', '-T'], ['of', '-F'], ['be', '-B'], ['he', 'E'], ['you', 'U'], ['I', 'EU']] },
-    { id: 'steno-3', title: 'Whole words in one chord', info: 'Press all keys of a word at the same time: the start with the left hand, the vowel with a thumb, the end with the right hand.',
-      items: [['cat', 'KAT'], ['sat', 'SAT'], ['hat', 'HAT'], ['rat', 'RAT'], ['tap', 'TAP'], ['top', 'TOP'], ['set', 'SET'], ['red', 'RED'], ['stop', 'STOP'], ['sit', 'SEUT']] },
-    { id: 'steno-4', title: 'Letters from chords', info: 'The left hand has only 7 keys, so some letters are chords: D = TK, B = PW, L = HR, M = PH, F = TP, N = TPH, G = TKPW.',
-      items: [['dog', 'TKOG'], ['bed', 'PWED'], ['mat', 'PHAT'], ['lot', 'HROT'], ['fat', 'TPAT'], ['net', 'TPHET'], ['bat', 'PWAT'], ['got', 'TKPWOT']] },
-    { id: 'steno-5', title: 'Common short forms', info: 'Court reporters learn "briefs": short chords for very common words. These are from the Plover dictionary.',
-      items: [['and', 'SKP'], ['to', 'TO'], ['a', 'AEU'], ['in', 'TPH'], ['for', 'TP'], ['on', 'OPB'], ['that', 'THA'], ['was', 'WAS'], ['not', 'TPHOT'], ['but', 'PWU'], ['what', 'WHA'], ['have', 'SR'], ['this', 'TH'], ['we', 'WE'], ['they', 'THE']] }
-  ];
-  TT.STENO_LESSONS = STENO_LESSONS;
-
-  function stenoKeyboard() {
-    // Physical rows as on a steno machine: two rows of consonants, a thumb row, a number bar.
-    const rows = [
-      ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft'],
-      ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'],
-      ['KeyC', 'KeyV', null, 'KeyN', 'KeyM']
-    ];
-    const byKey = {};
-    const root = h('div', { class: 'steno-kb', 'aria-hidden': 'true' });
-    const keyEl = (code) => {
-      const sk = STENO_MAP[code];
-      const m = App.layout.map[code];
-      const el = h('div', { class: 'sk' + (sk === '*' ? ' star' : '') + (['A-', 'O-', '-E', '-U'].includes(sk) ? ' vowel' : '') + (sk.startsWith('-') && sk.length > 1 && !['-E', '-U'].includes(sk) ? ' right' : '') },
-        h('span', { class: 'sk-name' }, stenoLetter(sk)), h('span', { class: 'sk-qw' }, m ? (m[1] && m[0].length === 1 && m[0].toUpperCase() === m[1] ? m[1] : m[0]) : ''));
-      (byKey[sk] = byKey[sk] || []).push(el);
-      return el;
-    };
-    root.append(h('div', { class: 'sk-row num' }, h('div', { class: 'sk num-bar' }, h('span', { class: 'sk-name' }, '#'), h('span', { class: 'sk-qw' }, 'number row'))));
-    (byKey['#'] = []).push(root.lastChild.firstChild);
-    rows.forEach((r, i) => root.append(h('div', { class: 'sk-row' + (i === 2 ? ' thumbs' : '') }, r.map(c => c ? keyEl(c) : h('div', { class: 'sk-gap' })))));
-    return {
-      el: root,
-      set(cls, keys) {
-        Object.values(byKey).flat().forEach(el => el.classList.remove(cls));
-        if (keys) keys.forEach(k => (byKey[k] || []).forEach(el => el.classList.add(cls)));
-      }
-    };
-  }
-
-  const Steno = { hints: true };
-  function renderSteno(view) {
-    const wrap = h('div', { class: 'wrap steno' });
-    wrap.append(h('a', { class: 'back', href: '#practice' }, icon('back'), 'Practice'));
-    wrap.append(h('header', { class: 'page-head' },
-      h('h1', { class: 'display' }, 'Steno basics'),
-      h('p', { class: 'lede' }, 'American court reporters write with a stenotype machine. They press several keys at the same time, like a chord on a piano, and one chord writes a whole word. Here your normal keyboard works like a steno machine, with the free Plover layout.')));
-    const kb = stenoKeyboard();
-    wrap.append(h('section', { class: 'panel steno-how' },
-      h('h3', null, 'How it works'),
-      h('ul', { class: 'tip-list' },
-        h('li', null, 'Press all keys of a chord together, then lift all fingers. The chord is written when every key is up.'),
-        h('li', null, 'Left fingers rest on the S T P H row and S K W R row, right fingers on F P L T D and R B G S Z. Thumbs: A O and E U.'),
-        h('li', null, 'Some keyboards can’t send many keys at the same time. If a chord loses keys, try another keyboard: you need one with "n-key rollover" (NKRO).')),
-      h('div', { class: 'kb-wrap' }, kb.el),
-      h('p', { class: 'small muted' }, 'Big letter: the steno key. Small letter: the key on your keyboard.')));
-    const list = h('ol', { class: 'ex-list steno-list' });
-    STENO_LESSONS.forEach((l, i) => {
-      const r = App.state.lessons[l.id] && App.state.lessons[l.id].ex[0];
-      list.append(h('li', { class: 'ex-item' + (r && r.s >= 1 ? ' done' : '') },
-        h('button', { type: 'button', class: 'ex-btn', onclick: () => startSteno(i) },
-          h('span', { class: 'ex-num' }, String(i + 1)),
-          h('span', { class: 'ex-text st-title' }, l.title),
-          h('span', { class: 'ex-stat' }, r ? TT.starRow(r.s, 3) : h('span', { class: 'muted small' }, 'Start')))));
-    });
-    wrap.append(h('section', { class: 'panel steno-lessons' }, h('h3', null, 'Lessons'), list));
-    wrap.append(h('section', { class: 'panel' }, h('h3', null, 'Learn more (free)'),
-      h('ul', { class: 'tip-list' },
-        h('li', null, h('a', { href: 'https://www.openstenoproject.org/plover/' }, 'Plover'), ': free software that makes your keyboard a steno machine everywhere on your computer.'),
-        h('li', null, h('a', { href: 'https://www.artofchording.com/' }, 'Art of Chording'), ' and Learn Plover!: free books that teach the whole steno theory.'),
-        h('li', null, h('a', { href: 'https://didoesdigital.com/typey-type/' }, 'Typey Type'), ': free steno practice with many lessons.'))));
-    view.append(wrap);
-  }
-
-  function startSteno(li, rounds) {
-    const L = STENO_LESSONS[li];
-    const view = document.getElementById('view');
-    if (Typing.active) Typing.stop();
-    App.view = 'steno-drill'; renderTimerChip();
-    view.textContent = '';
-    view.className = 'view view-steno';
-    // 16 prompts: every item once, then random repeats.
-    const order = L.items.slice().sort(() => Math.random() - 0.5);
-    while (order.length < 16) order.push(L.items[Math.floor(Math.random() * L.items.length)]);
-    const prompts = order.slice(0, Math.max(16, L.items.length));
-    let idx = 0, strokes = 0, errors = 0, start = 0, last = 0, active = 0, done = false;
-    const down = new Set(), chord = new Set();
-    const kb = stenoKeyboard();
-    const word = h('p', { class: 'st-word' }), target = h('p', { class: 'st-target' }), feedback = h('p', { class: 'st-feedback', 'aria-live': 'polite' });
-    const count = h('span', { class: 'muted' });
-    const hintBox = h('input', { type: 'checkbox', id: 'st-hints', checked: Steno.hints });
-    hintBox.addEventListener('change', () => { Steno.hints = hintBox.checked; show(); });
-    const result = h('div', { class: 'result', hidden: true });
-    const tw = h('div', { class: 'wrap typing steno-drill' },
-      h('div', { class: 'ty-head' },
-        h('a', { class: 'back', href: '#steno' }, icon('back'), 'Steno basics'),
-        h('div', { class: 'ty-title' }, h('strong', null, L.title), count)),
-      h('p', { class: 'ty-note muted' }, L.info),
-      h('div', { class: 'tt-box st-box' }, word, target, feedback),
-      result,
-      h('div', { class: 'kb-area' }, kb.el,
-        h('label', { class: 'radio', for: 'st-hints' }, hintBox, h('span', null, 'Show the keys to press'))));
-    view.append(tw);
-    function show() {
-      const [w, st] = prompts[idx];
-      word.textContent = w;
-      target.textContent = Steno.hints ? st : '?';
-      kb.set('want', Steno.hints ? parseStroke(st) : null);
-      count.textContent = 'Word ' + (idx + 1) + ' of ' + prompts.length;
-    }
-    function stroke() {
-      if (done) return;
-      const now = performance.now();
-      if (!start) { start = now; last = now; } else { active += Math.min(now - last, 4000); last = now; }
-      const got = strokeString(chord);
-      const [w, st] = prompts[idx];
-      strokes++;
-      chord.clear();
-      if (got === strokeString(parseStroke(st))) {
-        feedback.textContent = '✓ ' + got + ' = ' + w;
-        feedback.className = 'st-feedback ok';
-        idx++;
-        if (idx >= prompts.length) return finish();
-        show();
-      } else {
-        errors++;
-        feedback.textContent = 'You pressed ' + (got || '?') + '. For “' + w + '” press ' + st + '.';
-        feedback.className = 'st-feedback bad';
-        if (S().sound !== 'off') TT.Sound.error();
-        kb.set('want', parseStroke(st));
-      }
-    }
-    const S = () => App.state.settings;
-    function finish() {
-      done = true;
-      kb.set('want', null); kb.set('down', null);
-      const ms = Math.max(active, 1000);
-      const wpm = prompts.length / (ms / 60000);
-      const acc = (strokes - errors) / strokes * 100;
-      const stars = TT.stars(acc, wpm, 15);
-      const rec = App.state.lessons[L.id] = App.state.lessons[L.id] || { ex: {} };
-      const prev = rec.ex[0] || { s: 0, w: 0, a: 0 };
-      rec.ex[0] = { s: Math.max(prev.s, stars), w: Math.max(prev.w, round1(wpm)), a: Math.max(prev.a, round1(acc)) };
-      recordSession('steno', L.id, 'Steno: ' + L.title, { wpm, acc, ms, chars: prompts.length, hits: {}, misses: {} });
-      result.textContent = '';
-      const next = li < STENO_LESSONS.length - 1 && stars >= 1;
-      add(result,
-        h('div', { class: 'res-top' },
-          h('div', null, h('h2', null, ['Almost! You need 90% correct chords.', 'Good. Now aim for fewer mistakes.', 'Well done!', 'Excellent!'][stars]), TT.starRow(stars, 3)),
-          h('div', { class: 'res-nums' },
-            h('span', { class: 'rn' }, h('strong', null, String(Math.round(wpm))), h('span', null, 'words per minute')),
-            h('span', { class: 'rn' }, h('strong', null, fmtAcc(acc)), h('span', null, 'correct chords')),
-            h('span', { class: 'rn' }, h('strong', null, fmtClock(ms)), h('span', null, 'time')))),
-        h('p', { class: 'small muted' }, '3 stars: 97% correct chords and 15 words per minute.'),
-        h('div', { class: 'res-actions' },
-          h('button', { class: 'btn ghost', type: 'button', onclick: () => startSteno(li) }, icon('retry'), 'Try again'),
-          h('button', { class: 'btn primary', type: 'button', onclick: () => next ? startSteno(li + 1) : (location.hash = '#steno', render()) }, next ? 'Next lesson' : 'Back to Steno basics', h('span', { class: 'kbd-hint' }, 'Enter'))));
-      result.hidden = false;
-      App.resultKeys = { enter: () => next ? startSteno(li + 1) : (location.hash = '#steno', render()), esc: () => startSteno(li) };
-    }
-    App.keyHandler = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); const a = tw.querySelector('.back'); if (a) a.click(); return; }
-      if (done) {
-        if (e.key === 'Enter') { e.preventDefault(); App.resultKeys.enter(); }
-        return;
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const sk = STENO_MAP[e.code];
-      if (!sk) return;
-      e.preventDefault();
-      if (e.repeat) return;
-      down.add(e.code); chord.add(sk);
-      kb.set('down', chord);
-    };
-    App.keyUpHandler = (e) => {
-      if (done || !STENO_MAP[e.code]) return;
-      e.preventDefault();
-      down.delete(e.code);
-      if (!down.size && chord.size) { stroke(); kb.set('down', null); }
-    };
-    window.addEventListener('blur', () => { down.clear(); chord.clear(); kb.set('down', null); }, { once: true });
-    show();
-  }
 
   // ───────────────────────── Library (fixed lessons) ─────────────────────────
   // Lessons from src/library.js. The text never changes; only your results are saved (best per part).
@@ -1518,7 +1322,7 @@
           return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
             h('div', { class: 'tr-main' },
               h('strong', null, l.title, today ? todayPill() : null),
-              h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.parts + ' parts' + (info.next > 0 ? ', next: part ' + (info.next + 1) : '') : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' WPM' : ''))),
+              h('span', { class: 'muted small' }, words + ' words' + (info.parts > 1 ? ' · ' + info.parts + ' parts' + (info.next > 0 ? ', next: part ' + (info.next + 1) : '') : '') + (info.bestW ? ' · best ' + fmtWpm(info.bestW) + ' KPM' : ''))),
             h('span', { class: 'lib-count' + (info.times ? '' : ' zero'), title: 'Times you finished this lesson' }, info.times ? 'Finished ' + info.times + (info.times === 1 ? ' time' : ' times') : 'Not finished yet'),
             h('div', { class: 'tr-actions' },
               info.stars ? TT.starRow(info.stars, 3) : null,
@@ -1682,8 +1486,7 @@
         h('div', { class: 'ww-body' }, h('span', { class: 'weak-words' }, lw.slice(0, 20).map(w => h('span', { class: 'ww good' }, w))), lw.length > 20 ? h('span', { class: 'small muted' }, '+ ' + (lw.length - 20) + ' more') : null),
         () => startDrill('learned'), null, 'drill|learned') : null; })(),
       handCard(),
-      drillCard('Choose keys', h('span', { class: 'muted small' }, App.state.settings.pickKeys ? h('span', { class: 'kcs' }, Array.from(App.state.settings.pickKeys).slice(0, 12).map(c => TT.keycap(c.toUpperCase()))) : 'Pick the keys you want to practice.'), () => { location.hash = '#keys'; }, null, 'drill|pick'),
-      drillCard('Steno basics', h('span', { class: 'muted small' }, 'The court reporters’ technique: press several keys at once to write a whole word.'), () => { location.hash = '#steno'; }, null, 'steno'));
+      drillCard('Choose keys', h('span', { class: 'muted small' }, App.state.settings.pickKeys ? h('span', { class: 'kcs' }, Array.from(App.state.settings.pickKeys).slice(0, 12).map(c => TT.keycap(c.toUpperCase()))) : 'Pick the keys you want to practice.'), () => { location.hash = '#keys'; }, null, 'drill|pick'));
     wrap.append(h('div', { class: 'sec-head row drills-head' }, h('h2', null, 'Quick drills'), lengthPicker()), drills);
     wrap.append(staticLessonsBlock());
 
@@ -1934,7 +1737,7 @@
     return h('li', { class: 'text-row' + (today ? ' done-today' : ''), title: today ? DONE_TITLE : null },
       h('div', { class: 'tr-main' },
         h('strong', null, t.title || 'Untitled text', today ? todayPill() : null),
-        h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (nParts > 1 ? ' · ' + nParts + ' parts' + (next ? ', next: part ' + (next + 1) : '') : '') + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' WPM' : ''))),
+        h('span', { class: 'muted small' }, words + ' words · about ' + Math.max(1, Math.round(words / 50)) + ' min' + (nParts > 1 ? ' · ' + nParts + ' parts' + (next ? ', next: part ' + (next + 1) : '') : '') + (prog.best ? ' · best ' + fmtWpm(prog.best) + ' KPM' : ''))),
       h('span', { class: 'lib-count' + (times ? '' : ' zero'), title: 'Times you typed this text to the end' }, times ? 'Finished ' + times + (times === 1 ? ' time' : ' times') : 'Not finished yet'),
       h('div', { class: 'tr-actions' },
         h('button', { class: 'btn primary small', type: 'button', onclick: () => startText(t) }, icon('play'), next ? 'Continue part ' + (next + 1) : times ? 'Again' : 'Practice'),
@@ -2096,9 +1899,9 @@
     return menuButton({ id: 'length-' + (align || 'right'), label: 'Timer', options: DRILL_TIMES, value: Number(App.state.settings.drillTime) || 0, align, onPick: pickTimer });
   }
   // The global timer: one setting for every drill with generated words. Exercises with a fixed
-  // text (Learn lessons, static lessons, your texts, steno) keep their own length.
+  // text (Learn lessons, static lessons, your texts) keep their own length.
   const timerOn = () => !!(Typing.active && Typing.sess && Typing.sess.drillKind);
-  const fixedHere = () => (Typing.active && !timerOn()) || App.view === 'steno-drill';
+  const fixedHere = () => Typing.active && !timerOn();
   function renderTimerChip() {
     const w = document.getElementById('timer-wrap');
     if (!w) return;
@@ -2107,7 +1910,7 @@
     const btn = m.querySelector('.len-btn');
     btn.classList.add('timer-btn');
     btn.firstChild.textContent = '';
-    btn.prepend(icon('clock'));
+    btn.prepend(icon('hourglass'));
     btn.setAttribute('aria-label', 'Timer for drills: ' + btn.querySelector('strong').textContent + (fixedHere() ? '. This exercise has a fixed length, so the timer does not apply here.' : ''));
     if (fixedHere()) { btn.classList.add('not-here'); btn.title = 'This exercise has a fixed length. The timer applies to Quick drills.'; }
     else btn.title = 'Timer for Quick drills';
@@ -2124,10 +1927,10 @@
   }
   function metroPicker(after, alignLeft) {
     const v = Number(App.state.settings.metronome) || 0;
-    const opts = METRO_OPTIONS.map(([x, l]) => [x, x === -1 && x === v ? 'My speed + 10% (' + metroWpm() + ' WPM)' : l]);
+    const opts = METRO_OPTIONS.map(([x, l]) => [x, x === -1 && x === v ? 'My speed + 10% (' + kpm(metroWpm()) + ' KPM)' : l]);
     const m = menuButton({ id: 'metro', label: 'Metronome', options: opts, value: v, align: alignLeft ? 'left' : undefined, onPick: (x) => {
       App.state.settings.metronome = x; App.state.settingsAt = Date.now(); saveState();
-      TT.toast(x ? 'Metronome: ' + metroWpm() + ' words per minute (' + metroWpm() * 5 + ' keys a minute). Type one key on each beat.' : 'Metronome off.');
+      TT.toast(x ? 'Metronome: ' + kpm(metroWpm()) + ' keys per minute. Type one key on each beat.' : 'Metronome off.');
       if (after) after(x);
     } });
     const btn = m.querySelector('.len-btn');
@@ -2513,18 +2316,18 @@
     const tile = (num, label, sub) => h('div', { class: 'tile' }, h('strong', null, num), h('span', null, label), sub ? h('span', { class: 'small muted' }, sub) : null);
     wrap.append(h('div', { class: 'tiles' },
       tile(done + ' / ' + COURSE.length, 'lessons finished'),
-      tile(fmtWpm(avg(lastN, x => x.w)), 'words per minute', 'average, last ' + lastN.length),
+      tile(fmtWpm(avg(lastN, x => x.w)), 'keys per minute', 'average, last ' + lastN.length),
       tile(fmtAcc(avg(lastN, x => x.a)), 'accuracy', 'average, last ' + lastN.length),
-      tile(fmtWpm(best), 'best speed', 'words per minute'),
+      tile(fmtWpm(best), 'best speed', 'keys per minute'),
       tile(TT.fmtTime(totalSec), 'practice time'),
       tile(String(streak), streak === 1 ? 'day in a row' : 'days in a row')));
 
     const recent = hist.slice(-30);
     const dateLbl = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const tipFor = (x) => h('span', null, h('strong', null, fmtWpm(x.w) + ' WPM · ' + fmtAcc(x.a)), h('br'), x.title || '', h('br'), new Date(x.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }));
+    const tipFor = (x) => h('span', null, h('strong', null, fmtWpm(x.w) + ' KPM · ' + fmtAcc(x.a)), h('br'), x.title || '', h('br'), new Date(x.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }));
     wrap.append(h('div', { class: 'charts' },
-      h('section', { class: 'panel' }, h('h3', null, 'Speed (words per minute)'), h('p', { class: 'small muted' }, 'Last ' + recent.length + ' exercises'),
-        TT.lineChart({ values: recent.map(x => x.w || 0), label: 'Speed per exercise', xLabels: recent.map(x => dateLbl(x.t)), tip: (i) => tipFor(recent[i]) })),
+      h('section', { class: 'panel' }, h('h3', null, 'Speed (keys per minute)'), h('p', { class: 'small muted' }, 'Last ' + recent.length + ' exercises'),
+        TT.lineChart({ values: recent.map(x => kpm(x.w)), label: 'Speed per exercise', xLabels: recent.map(x => dateLbl(x.t)), tip: (i) => tipFor(recent[i]) })),
       h('section', { class: 'panel' }, h('h3', null, 'Accuracy (%)'), h('p', { class: 'small muted' }, 'Last ' + recent.length + ' exercises'),
         TT.lineChart({ values: recent.map(x => x.a || 0), min: Math.min(80, Math.floor(Math.min.apply(null, recent.map(x => x.a || 0)) / 5) * 5), minMax: 100, step: 5, label: 'Accuracy per exercise', xLabels: recent.map(x => dateLbl(x.t)), tip: (i) => tipFor(recent[i]) }))));
 
@@ -2562,7 +2365,7 @@
     // recent sessions
     wrap.append(h('section', { class: 'panel' }, h('h3', null, 'Recent exercises'),
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-        h('thead', null, h('tr', null, h('th', null, 'When'), h('th', null, 'What'), h('th', { class: 'num' }, 'WPM'), h('th', { class: 'num' }, 'Accuracy'), h('th', { class: 'num' }, 'Time'))),
+        h('thead', null, h('tr', null, h('th', null, 'When'), h('th', null, 'What'), h('th', { class: 'num', title: 'Keys per minute' }, 'KPM'), h('th', { class: 'num' }, 'Accuracy'), h('th', { class: 'num' }, 'Time'))),
         h('tbody', null, hist.slice(-12).reverse().map(x => h('tr', null,
           h('td', null, new Date(x.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
           h('td', null, x.title || ''),
@@ -2612,6 +2415,7 @@
         h('p', { class: 'opt-q' }, 'Show'),
         check('showKb', 'On-screen keyboard'),
         check('showHands', 'Hands with the finger to use'),
+        check('showToday', 'Stopwatch: how long I typed today (top bar)'),
         h('p', { class: 'opt-q' }, 'Theme'),
         h('div', { class: 'row-inline' }, [['auto', 'Match system'], ['light', 'Light (peach)'], ['dark', 'Dark (green)']].map(([v, l]) => radio('theme', v, l, S.theme || 'auto', x => set('theme', x)))),
         h('p', { class: 'opt-q' }, 'Typing font'),

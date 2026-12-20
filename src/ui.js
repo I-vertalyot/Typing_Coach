@@ -47,6 +47,7 @@
     speaker: '<path d="M4 8h3l4-3.2v10.4L7 12H4z"/><path d="M14 7.5a3.5 3.5 0 0 1 0 5M16.2 5.4a6.5 6.5 0 0 1 0 9.2"/>',
     stop: '<rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor" stroke="none"/>',
     check: '<path d="m4.5 10.5 3.5 3.5 7.5-8"/>',
+    hourglass: '<path d="M6 3h8M6 17h8"/><path d="M7 3c0 4 6 4 6 7s-6 3-6 7"/><path d="M13 3c0 4-6 4-6 7s6 3 6 7"/>',
     metro: '<path d="M7.5 3.5h5l3 13h-11z"/><path d="M10 13 14 5.5"/>',
     retry: '<path d="M4.5 10a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 3.5v3h3"/>',
     clock: '<circle cx="10" cy="11" r="6.5"/><path d="M10 7.5V11l2.5 1.5"/><path d="M8 2.5h4"/>',

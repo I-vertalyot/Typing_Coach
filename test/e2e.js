@@ -311,41 +311,13 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await ctx.close();
   }
 
-  console.log('\n6. Steno basics (chords)');
+  console.log('\n6. Steno basics is removed');
   {
     const { ctx, page } = await newDevice(browser, { mock: false });
     await page.goto(FILE + '#practice'); await page.waitForSelector('.drills');
-    await page.click('.drill:has-text("Steno basics") button');
-    await page.waitForSelector('.steno-kb');
-    ok((await page.textContent('h1')).includes('Steno basics'), 'steno page opens from Practice');
-    await page.click('.steno-list .ex-btn >> nth=2'); // "Whole words in one chord"
-    await page.waitForSelector('.st-word');
-    // Plover keyboard mapping: steno key → QWERTY key
-    const MAP = { 'S': 'a', 'T': 'w', 'K': 's', 'P': 'e', 'W': 'd', 'H': 'r', 'R': 'f', 'A': 'c', 'O': 'v', '*': 't', 'E': 'n', 'U': 'm',
-      '-F': 'u', '-R': 'j', '-P': 'i', '-B': 'k', '-L': 'o', '-G': 'l', '-T': 'p', '-S': ';', '-D': '[', '-Z': "'" };
-    const keysFor = (stroke) => {
-      const keys = []; let right = false;
-      for (const ch of stroke) {
-        if (ch === '-') { right = true; continue; }
-        if ('AO*EU'.includes(ch)) { keys.push(MAP[ch]); right = 'EU*'.includes(ch) || ch === 'O' || ch === 'A' ? true : right; continue; }
-        keys.push(right ? MAP['-' + ch] : MAP[ch]);
-      }
-      return keys;
-    };
-    const chord = async (stroke) => { const ks = keysFor(stroke); for (const k of ks) await page.keyboard.down(k); await page.waitForTimeout(20); for (const k of ks) await page.keyboard.up(k); };
-    const first = await page.textContent('.st-target');
-    await chord('KAT' === first ? 'SAT' : 'KAT');
-    ok((await page.textContent('.st-feedback')).startsWith('You pressed'), 'a wrong chord is explained: ' + await page.textContent('.st-feedback'));
-    await shot(page, '15-steno');
-    for (let i = 0; i < 40; i++) {
-      if (await page.isVisible('.result:not([hidden])')) break;
-      await chord(await page.textContent('.st-target'));
-    }
-    ok(await page.isVisible('.result:not([hidden])'), 'all chords accepted, lesson finished');
-    ok(/[123] of 3 stars/.test(await page.$eval('.result .stars', e => e.getAttribute('aria-label'))), 'steno lesson earns stars');
-    const st = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.state.v1')));
-    ok(st.lessons['steno-3'] && st.lessons['steno-3'].ex[0].s >= 1, 'steno progress saved');
-    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    ok(!(await page.$('.drill:has-text("Steno basics")')), 'no Steno basics card');
+    await page.goto(FILE + '#steno'); await page.waitForSelector('.drills');
+    ok(true, 'an old #steno link opens Practice');
     await ctx.close();
   }
 
@@ -730,10 +702,6 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await page.keyboard.type('xx');
     await page.keyboard.press('Escape'); await page.waitForSelector('.drills');
     ok(!(await page.$('.tt-inner')), 'Esc leaves a practice drill');
-    await page.goto(FILE + '#steno'); await page.waitForSelector('.steno');
-    await page.click('.steno-list .ex-btn >> nth=0'); await page.waitForSelector('.steno-drill');
-    await page.keyboard.press('Escape'); await page.waitForSelector('.steno:not(.steno-drill)');
-    ok(!(await page.$('.steno-drill')), 'Esc leaves a steno drill');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }
@@ -773,20 +741,20 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     await page.goto(FILE + '#lesson-1'); await page.waitForSelector('.lesson-grid');
     await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.metro-btn');
     ok((await page.textContent('.metro-btn')).includes('Off'), 'metronome starts off');
-    await page.click('.metro-btn'); await page.click('#menu-pop-metro .len-opt >> text=30 WPM');
-    ok((await page.textContent('.metro-btn')).includes('30 WPM'), 'metronome set on the exercise screen');
+    await page.click('.metro-btn'); await page.click('#menu-pop-metro .len-opt >> text=150 KPM');
+    ok((await page.textContent('.metro-btn')).includes('150 KPM'), 'metronome set on the exercise screen');
     ok(!(await page.evaluate(() => TT.Metro.running)), 'it waits for the first key');
     await page.keyboard.type('f');
     ok(await page.evaluate(() => TT.Metro.running && TT.Metro.wpm === 30), 'it starts with the first key at 30 WPM');
     await page.waitForTimeout(1000);
     const n = await page.evaluate(() => TT.Metro.n);
     ok(n >= 3 && n <= 5, 'one beat every 0.4 s at 30 WPM (150 keys a minute): ' + n + ' beats in 1 s');
-    await page.click('.metro-btn'); await page.click('#menu-pop-metro .len-opt >> text=60 WPM');
+    await page.click('.metro-btn'); await page.click('#menu-pop-metro .len-opt >> text=300 KPM');
     ok(await page.evaluate(() => TT.Metro.wpm === 60), 'changing the speed while typing takes effect at once');
     await typeExercise(page);
     ok(!(await page.evaluate(() => TT.Metro.running)), 'it stops when the exercise ends');
     await page.goto(FILE + '#options'); await page.waitForSelector('.options .metro-btn');
-    ok((await page.textContent('.options .metro-btn')).includes('60 WPM'), 'Options shows the same setting');
+    ok((await page.textContent('.options .metro-btn')).includes('300 KPM'), 'Options shows the same setting');
     await page.click('.options .metro-btn'); await page.click('#menu-pop-metro .len-opt >> text=My speed');
     ok((await page.textContent('.options .metro-btn')).includes('My speed + 10% ('), 'my speed + 10% shows the speed it uses');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
@@ -882,6 +850,37 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
     ok(!(await page.textContent(row)).includes('Continue part') && !(await page.$(row + ' .btn >> text=Reset progress')), 'Reset progress: the text starts from part 1');
     const tp = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.state.v1')).textProg);
     ok(Object.values(tp).every(x => x.next === 0 && x.at > 0), 'the reset position is saved with its time (newest wins in sync)');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('\n22. Stopwatch for today, speed in keys per minute');
+  {
+    const { ctx, page } = await newDevice(browser, { mock: false });
+    await page.goto(FILE + '#practice'); await page.waitForSelector('.today-chip');
+    ok((await page.textContent('.today-time')) === '0:00', 'stopwatch starts at 0:00');
+    await page.goto(FILE + '#lesson-1'); await page.waitForSelector('.lesson-grid');
+    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
+    const text = await page.$$eval('.tt-inner .ch', els => els.map(e => e.textContent).join(''));
+    for (const c of text.slice(0, 15)) { await page.keyboard.type(c); await page.waitForTimeout(150); }
+    await page.waitForTimeout(1100);
+    ok(await page.$('.today-chip.running'), 'the stopwatch runs while you type');
+    ok((await page.textContent('.today-time')) !== '0:00', 'and counts up: ' + await page.textContent('.today-time'));
+    ok((await page.textContent('.tt-stats')).includes('keys per minute'), 'speed is shown in keys per minute');
+    await typeExercise(page);
+    const st = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.state.v1')));
+    const w = st.history[st.history.length - 1].w;
+    ok((await page.textContent('.result')).includes(String(Math.round(w * 5))) && (await page.textContent('.result')).includes('keys per minute'), 'result shows KPM = WPM × 5');
+    await page.waitForTimeout(1100);
+    ok(!(await page.$('.today-chip.running')), 'the stopwatch stops when the exercise ends');
+    const secs = Object.values(st.dailyByDev).reduce((a, d) => a + (Object.values(d)[0] || 0), 0);
+    const shown = await page.textContent('.today-time');
+    ok(shown === Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'), 'it shows the time saved for today: ' + shown);
+    await page.goto(FILE + '#options'); await page.waitForSelector('#opt-showToday');
+    await page.click('label[for="opt-showToday"]'); await page.waitForTimeout(1100);
+    ok(await page.$eval('#today-wrap', e => e.hidden), 'the stopwatch can be hidden in Options');
+    await page.goto(FILE + '#progress'); await page.waitForSelector('.progress');
+    ok((await page.textContent('.progress')).includes('keys per minute'), 'Progress shows keys per minute');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }
