@@ -1,0 +1,75 @@
+name: Mac app (Rust + Tauri)
+
+on:
+  push:
+    branches: [main]
+    paths: ["rust/**", ".github/workflows/mac-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  core:
+    name: Core tests
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: rust } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - run: cargo test -p typing-core
+
+  ui:
+    name: Interface (WebAssembly)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: rust/ui } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - name: Install Trunk
+        run: |
+          curl -sSL https://github.com/trunk-rs/trunk/releases/latest/download/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
+          trunk --version
+      - run: trunk build --release --public-url ./
+      - uses: actions/upload-artifact@v4
+        with: { name: ui-dist, path: rust/ui/dist, retention-days: 30 }
+
+  mac:
+    name: Mac app
+    needs: [core, ui]
+    runs-on: macos-latest
+    defaults: { run: { working-directory: rust/src-tauri } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust/src-tauri }
+      - uses: actions/download-artifact@v4
+        with: { name: ui-dist, path: rust/ui/dist }
+      - name: Install the Tauri command line tool
+        run: npm install -g @tauri-apps/cli@^2
+      - name: Make the app icons
+        run: tauri icon icons/app-icon.png
+      - name: Build (Apple silicon and Intel)
+        run: tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Collect the DMG
+        run: |
+          mkdir -p ../../out
+          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg ../../out/Typing-Coach.dmg
+          ls -la ../../out
+      - uses: actions/upload-artifact@v4
+        with: { name: Typing-Coach-mac, path: out/Typing-Coach.dmg, retention-days: 30 }
+      - name: Publish the download (release "mac-latest")
+        env: { GH_TOKEN: "${{ github.token }}" }
+        working-directory: out
+        run: |
+          gh release delete mac-latest --yes --cleanup-tag || true
+          gh release create mac-latest Typing-Coach.dmg --prerelease --target "$GITHUB_SHA" \
+            --title "Typing Coach for Mac (latest build)" \
+            --notes "Built from ${GITHUB_SHA::7}. Open the DMG and drag Typing Coach to Applications. The app is not notarized by Apple: the first time, Control-click it and choose Open, or allow it in System Settings → Privacy & Security."

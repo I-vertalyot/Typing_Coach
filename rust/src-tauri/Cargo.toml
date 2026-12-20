@@ -1,0 +1,21 @@
+[package]
+name = "typing-coach"
+version = "2.0.0"
+edition = "2021"
+license = "MIT"
+description = "Typing Coach for Mac: ten-finger typing lessons, synced through iCloud Drive."
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+typing-core = { path = "../core" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

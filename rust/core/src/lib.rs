@@ -5,6 +5,7 @@
 pub mod content;
 pub mod course;
 pub mod drills;
+pub mod files;
 pub mod layout;
 pub mod progress;
 pub mod state;

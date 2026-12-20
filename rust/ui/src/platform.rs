@@ -1,0 +1,187 @@
+//! Where progress is kept. In the Mac app (Tauri) the Rust backend saves it and syncs it through
+//! iCloud Drive; in a plain browser (tests, previews) it stays in local storage.
+
+use crate::dom::{clear_timeout, set_timeout, window};
+use serde::Deserialize;
+use std::cell::RefCell;
+use wasm_bindgen::prelude::*;
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::JsFuture;
+
+const LS_STATE: &str = "tt.rust.state";
+const LS_DEV: &str = "tt.rust.dev";
+
+/// What the Mac app reports about iCloud sync.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SyncInfo {
+    /// The app runs as the Mac app (not in a browser).
+    pub app: bool,
+    /// Sync is switched on in Options.
+    pub enabled: bool,
+    /// iCloud Drive exists on this Mac.
+    pub available: bool,
+    pub folder: String,
+    /// Other Macs that have written to the folder.
+    pub devices: u32,
+    /// Last time this Mac read or wrote the iCloud folder (ms).
+    pub last_sync: f64,
+    pub error: String,
+}
+
+thread_local! {
+    static SYNC: RefCell<SyncInfo> = RefCell::new(SyncInfo::default());
+    static SAVE_T: RefCell<i32> = const { RefCell::new(0) };
+    static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub fn sync_info() -> SyncInfo {
+    SYNC.with(|s| s.borrow().clone())
+}
+fn set_sync(info: SyncInfo) {
+    SYNC.with(|s| *s.borrow_mut() = info);
+}
+
+fn tauri() -> Option<JsValue> {
+    let t = js_sys::Reflect::get(&window(), &"__TAURI__".into()).ok()?;
+    if t.is_undefined() || t.is_null() {
+        None
+    } else {
+        Some(t)
+    }
+}
+pub fn is_app() -> bool {
+    tauri().is_some()
+}
+
+async fn invoke(cmd: &str, args: JsValue) -> Result<JsValue, JsValue> {
+    let t = tauri().ok_or_else(|| JsValue::from_str("not in the app"))?;
+    let core = js_sys::Reflect::get(&t, &"core".into())?;
+    let f: js_sys::Function = js_sys::Reflect::get(&core, &"invoke".into())?.dyn_into()?;
+    let p: js_sys::Promise = f.call2(&core, &cmd.into(), &args)?.dyn_into()?;
+    JsFuture::from(p).await
+}
+
+fn args(pairs: &[(&str, JsValue)]) -> JsValue {
+    let o = js_sys::Object::new();
+    for (k, v) in pairs {
+        let _ = js_sys::Reflect::set(&o, &(*k).into(), v);
+    }
+    o.into()
+}
+
+fn ls() -> Option<web_sys::Storage> {
+    window().local_storage().ok().flatten()
+}
+
+/// Load the saved progress: (state JSON or empty, device id).
+pub async fn load() -> (String, String) {
+    if is_app() {
+        if let Ok(v) = invoke("load", JsValue::UNDEFINED).await {
+            let o: serde_json::Value = serde_wasm(&v);
+            if let Some(s) = o.get("sync") {
+                if let Ok(info) = serde_json::from_value::<SyncInfo>(s.clone()) {
+                    set_sync(info);
+                }
+            }
+            let st = o.get("state").and_then(|s| s.as_str()).unwrap_or("").to_string();
+            let dev = o.get("device").and_then(|s| s.as_str()).unwrap_or("mac").to_string();
+            return (st, dev);
+        }
+    }
+    let st = ls().and_then(|s| s.get_item(LS_STATE).ok().flatten()).unwrap_or_default();
+    let dev = match ls().and_then(|s| s.get_item(LS_DEV).ok().flatten()) {
+        Some(d) => d,
+        None => {
+            let d = format!("d{}", (js_sys::Math::random() * 1e12) as u64);
+            if let Some(s) = ls() {
+                let _ = s.set_item(LS_DEV, &d);
+            }
+            d
+        }
+    };
+    (st, dev)
+}
+
+fn serde_wasm(v: &JsValue) -> serde_json::Value {
+    js_sys::JSON::stringify(v).ok().and_then(|s| s.as_string()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(serde_json::Value::Null)
+}
+
+/// Save soon (several changes in a row are written once).
+pub fn save(json: String) {
+    if let Some(s) = ls() {
+        let _ = s.set_item(LS_STATE, &json);
+    }
+    if !is_app() {
+        return;
+    }
+    PENDING.with(|p| *p.borrow_mut() = Some(json));
+    SAVE_T.with(|t| {
+        clear_timeout(*t.borrow());
+        *t.borrow_mut() = set_timeout(600, flush);
+    });
+}
+
+fn flush() {
+    let Some(json) = PENDING.with(|p| p.borrow_mut().take()) else { return };
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Ok(v) = invoke("save", args(&[("json", json.into())])).await {
+            if let Ok(info) = serde_json::from_value::<SyncInfo>(serde_wasm(&v)) {
+                set_sync(info);
+                crate::app::sync_changed();
+            }
+        }
+    });
+}
+
+/// Turn iCloud sync on or off (Mac app).
+pub fn set_icloud(on: bool) {
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Ok(v) = invoke("set_icloud", args(&[("enabled", on.into())])).await {
+            if let Ok(info) = serde_json::from_value::<SyncInfo>(serde_wasm(&v)) {
+                set_sync(info);
+            }
+        }
+        crate::app::sync_changed();
+    });
+}
+
+/// Ask the Mac app to read the iCloud folder now.
+pub fn sync_now() {
+    wasm_bindgen_futures::spawn_local(async move {
+        let _ = invoke("sync_now", JsValue::UNDEFINED).await;
+    });
+}
+
+pub fn open_folder() {
+    wasm_bindgen_futures::spawn_local(async move {
+        let _ = invoke("open_folder", JsValue::UNDEFINED).await;
+    });
+}
+
+/// The Mac app sends `remote-state` when another Mac changed the progress in iCloud Drive,
+/// and `sync-status` when the sync status changes.
+pub fn listen_remote() {
+    let Some(t) = tauri() else { return };
+    let Ok(event) = js_sys::Reflect::get(&t, &"event".into()) else { return };
+    let Ok(listen) = js_sys::Reflect::get(&event, &"listen".into()).and_then(|f| f.dyn_into::<js_sys::Function>()) else { return };
+    let on_state = Closure::<dyn FnMut(JsValue)>::new(|e: JsValue| {
+        if let Ok(p) = js_sys::Reflect::get(&e, &"payload".into()) {
+            if let Some(s) = p.as_string() {
+                crate::app::remote_state(&s);
+            }
+        }
+    });
+    let _ = listen.call2(&event, &"remote-state".into(), on_state.as_ref());
+    on_state.forget();
+    let on_status = Closure::<dyn FnMut(JsValue)>::new(|e: JsValue| {
+        if let Ok(p) = js_sys::Reflect::get(&e, &"payload".into()) {
+            if let Ok(info) = serde_json::from_value::<SyncInfo>(serde_wasm(&p)) {
+                set_sync(info);
+                crate::app::sync_changed();
+            }
+        }
+    });
+    let _ = listen.call2(&event, &"sync-status".into(), on_status.as_ref());
+    on_status.forget();
+}
