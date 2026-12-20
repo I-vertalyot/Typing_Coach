@@ -1,3 +1,7 @@
 node_modules/
 test/shots/
 .DS_Store
+rust/target/
+rust/ui/dist/
+rust/src-tauri/target/
+rust/src-tauri/gen/

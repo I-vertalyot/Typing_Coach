@@ -1,0 +1,293 @@
+//! Checks ported from the web version's tests, plus the weak-word rules and text merging.
+
+use std::collections::{BTreeMap, BTreeSet};
+use typing_core::content::content;
+use typing_core::course::{allowed_chars, resolve_course};
+use typing_core::drills::XorShift;
+use typing_core::layout::{data, Layout};
+use typing_core::progress::*;
+use typing_core::state::*;
+use typing_core::text::*;
+
+const DAY: f64 = 86_400_000.0;
+fn day_utc(ms: f64) -> String {
+    // days since 1970 → civil date (UTC), good enough for tests
+    let z = (ms / DAY).floor() as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+#[test]
+fn day_keys() {
+    assert_eq!(day_utc(0.0), "1970-01-01");
+    assert_eq!(day_utc(1_795_000_000_000.0), "2026-11-18");
+}
+
+#[test]
+fn drills_use_only_learned_characters_on_every_layout() {
+    for id in &data().order {
+        let lay = Layout::build(id);
+        let course = resolve_course(&lay);
+        assert_eq!(course.len(), 16);
+        for (idx, l) in course.iter().enumerate() {
+            let allowed = allowed_chars(&course, idx as isize);
+            for (i, e) in l.ex.iter().enumerate() {
+                let extra: String = e.t.chars().filter(|c| !allowed.contains(c)).collect();
+                assert!(extra.is_empty(), "{id} {} ex{} uses not-yet-learned {extra:?}", l.id, i + 1);
+                let miss: String = e.t.chars().filter(|c| !lay.has(*c)).collect();
+                assert!(miss.is_empty(), "{id} {} ex{} cannot be typed: {miss:?}", l.id, i + 1);
+            }
+            if let Some([a, b]) = l.num_row {
+                assert!(l.ex.len() >= 3, "{id} {} has {} exercises", l.id, l.ex.len());
+                assert_eq!(l.show.len(), (b - a + 1) as usize, "{id} {}", l.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn capital_f_uses_right_shift_and_library_ids_are_clean() {
+    for id in &data().order {
+        let k = Layout::build(id).key_for('F').unwrap();
+        assert!(k.shift && k.shift_code == Some("ShiftRight"), "{id}");
+    }
+    let ids: BTreeSet<&str> = content().library.iter().map(|l| l.id.as_str()).collect();
+    assert_eq!(ids.len(), content().library.len());
+}
+
+#[test]
+fn clean_text_and_chunks() {
+    let us = Layout::build("us");
+    let cz = Layout::build("cz");
+    assert_eq!(clean_text("It’s “great” – café…  naïve", Some(&us)), "It's \"great\" - cafe... naive");
+    assert_eq!(clean_text("Dobrý den, příteli", Some(&cz)), "Dobrý den, příteli");
+    assert_eq!(clean_text("Dobrý den", Some(&us)), "Dobry den");
+    let long = (1..=30).map(|i| format!("This is sentence number {i} of my long text.")).collect::<Vec<_>>().join(" ");
+    let parts = chunk_words(&long, 120);
+    assert_eq!(parts.iter().map(|p| p.split(' ').count()).collect::<Vec<_>>(), vec![117, 117, 36]);
+    assert_eq!(parts.join(" "), long);
+    assert!(parts[0].ends_with('.'));
+    let w130 = vec!["w"; 130].join(" ");
+    assert_eq!(chunk_words(&w130, 120).len(), 1, "a short tail joins the part before");
+}
+
+#[test]
+fn stars_and_speed() {
+    assert_eq!(stars(89.0, 50.0, 10.0), 0);
+    assert_eq!(stars(94.0, 50.0, 10.0), 1);
+    assert_eq!(stars(96.0, 50.0, 10.0), 2);
+    assert_eq!(stars(98.0, 50.0, 10.0), 3);
+    assert_eq!(stars(98.0, 5.0, 10.0), 2);
+    assert!((wpm(100, 60_000.0) - 20.0).abs() < 1e-9);
+}
+
+fn hist(id: &str, t: f64) -> Hist {
+    Hist { id: id.into(), t, ..Default::default() }
+}
+
+#[test]
+fn merge_progress() {
+    let mut a = State::default();
+    let mut b = State::default();
+    a.history = vec![hist("a1", 1.0), hist("x", 3.0)];
+    b.history = vec![hist("b1", 2.0), hist("x", 3.0)];
+    a.lessons.insert("home-row".into(), LessonRec { ex: [(0, ExRec { s: 3.0, w: 8.0, a: 98.0 })].into() });
+    b.lessons.insert("home-row".into(), LessonRec { ex: [(0, ExRec { s: 2.0, w: 10.0, a: 96.0 }), (1, ExRec { s: 1.0, w: 5.0, a: 91.0 })].into() });
+    a.keys_by_dev.insert("devA".into(), [("a".to_string(), [10.0, 1.0])].into());
+    b.keys_by_dev.insert("devB".into(), [("a".to_string(), [5.0, 2.0])].into());
+    let m = merge(&a, &b, "devA");
+    assert_eq!(m.state.history.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), vec!["a1", "b1", "x"]);
+    assert_eq!(m.state.lessons["home-row"].ex[&0], ExRec { s: 3.0, w: 10.0, a: 98.0 });
+    assert!(m.state.lessons["home-row"].ex.contains_key(&1));
+    assert!(m.changed_vs_remote && m.changed_vs_local);
+    let again = merge(&m.state, &m.state, "devA");
+    assert!(!again.changed_vs_remote && !again.changed_vs_local, "merging identical copies is a no-op");
+    assert_eq!(sum_pairs(&m.state.keys_by_dev)["a"], [15.0, 3.0]);
+}
+
+#[test]
+fn key_reset_wins() {
+    let mut a = State::default();
+    a.keys_reset_at = 1000.0;
+    a.history = vec![hist("h1", 5.0)];
+    let mut b = State::default();
+    b.keys_by_dev.insert("devB".into(), [("a".to_string(), [3.0, 3.0])].into());
+    b.history = vec![hist("h2", 6.0)];
+    let m = merge(&a, &b, "devA");
+    assert!(m.state.keys_by_dev.is_empty());
+    assert_eq!(m.state.keys_reset_at, 1000.0);
+    assert!(m.changed_vs_remote);
+    assert_eq!(m.state.history.len(), 2, "key reset keeps history");
+}
+
+#[test]
+fn word_merges_and_text_positions() {
+    let mut a = State::default();
+    let mut b = State::default();
+    a.word_days.insert("w_teacher".into(), vec!["2026-11-16".into(), "2026-11-17".into()]);
+    b.word_days.insert("w_teacher".into(), vec!["2026-11-18".into()]);
+    a.learned_words.insert("w_missed".into(), 5.0);
+    b.learned_words.insert("w_class".into(), 6.0);
+    a.text_prog.insert("x".into(), TextProg { next: 0.0, at: 200.0, best: 30.0, laps: 2.0 });
+    b.text_prog.insert("x".into(), TextProg { next: 2.0, at: 100.0, best: 35.0, laps: 1.0 });
+    let m = merge(&a, &b, "devA");
+    assert_eq!(m.state.word_days["w_teacher"].join(","), "2026-11-16,2026-11-17,2026-11-18");
+    assert!(m.state.learned_words.contains_key("w_missed") && m.state.learned_words.contains_key("w_class"));
+    assert_eq!(m.state.text_prog["x"], TextProg { next: 0.0, at: 200.0, best: 35.0, laps: 2.0 }, "the newest position wins");
+    assert!(!merge(&m.state, &m.state, "devA").changed_vs_remote);
+}
+
+#[test]
+fn texts_merge_with_deletions() {
+    let t = |id: &str, title: &str, at: f64| Text { id: id.into(), title: title.into(), body: "x".into(), updated_at: at, ..Default::default() };
+    let mut a = State::default();
+    let mut b = State::default();
+    a.texts.insert("t1".into(), t("t1", "old", 1.0));
+    b.texts.insert("t1".into(), t("t1", "new", 2.0));
+    a.texts.insert("t2".into(), t("t2", "mine", 1.0));
+    b.texts.insert("t3".into(), t("t3", "deleted", 1.0));
+    a.texts_deleted.insert("t3".into(), 5.0);
+    let m = merge(&a, &b, "devA");
+    assert_eq!(m.state.texts["t1"].title, "new");
+    assert!(m.state.texts.contains_key("t2"));
+    assert!(!m.state.texts.contains_key("t3"), "a deletion newer than the last edit wins");
+    assert!(m.changed_vs_local && m.changed_vs_remote);
+}
+
+#[test]
+fn web_backup_restores() {
+    let json = r#"{"app":"type-and-talk","v":1,"state":{"settings":{"layout":"uk"},"history":[{"id":"s1","t":5,"k":"drill","r":"common","w":20,"a":98,"c":100,"d":60}],"lessons":{"home-row":{"ex":{"0":{"s":3,"w":12,"a":99}}}}},"texts":{"t9":{"title":"Mail","body":"Hello there.","updatedAt":3}},"journal":[]}"#;
+    let st = parse_backup(json).expect("backup");
+    assert_eq!(st.settings.layout, "uk");
+    assert_eq!(st.settings.on_error, "stop", "missing settings get defaults");
+    assert_eq!(st.history.len(), 1);
+    assert_eq!(st.lessons["home-row"].ex[&0].s, 3.0);
+    assert_eq!(st.texts["t9"].id, "t9");
+    assert!(parse_backup("{\"app\":\"other\"}").is_none());
+    let back = parse_backup(&backup_json(&st)).unwrap();
+    assert_eq!(back, st);
+}
+
+fn ctx<'a>(course: &'a [typing_core::content::Lesson], lay: &'a Layout, now: f64) -> Ctx<'a> {
+    Ctx { course, layout: lay, now, day: &day_utc, dev: "devA" }
+}
+
+fn session(words: &[(&str, &str, u32)]) -> SessionStats {
+    let mut m = BTreeMap::new();
+    for (w, log, best) in words {
+        let bad = log.matches('x').count() as u32;
+        m.insert(w.to_string(), WordStat { ok: log.len() as u32 - bad, bad, run: 0, best_run: *best, log: log.to_string() });
+    }
+    SessionStats { wpm: 20.0, acc: 97.0, ms: 60_000.0, chars: 100, words: Some(m), ..Default::default() }
+}
+
+#[test]
+fn weak_word_rules() {
+    let lay = Layout::build("us");
+    let course = resolve_course(&lay);
+    let mut st = State::default();
+    let t0 = 1_795_000_000_000.0; // 2026-11-18
+    // day 1: two slips on "teacher" → one day only: not weak yet
+    let cx = ctx(&course, &lay, t0);
+    record_session(&mut st, &cx, "text", "t", "T", &session(&[("teacher", "oxxoo", 1), ("to", "xxooo", 0)]), "s1".into());
+    assert!(weak_words(&st, &cx).is_empty(), "mistakes on one day are not enough");
+    // day 2: another slip → mistakes on 2 days → weak; "to" never (2 letters)
+    let cx = ctx(&course, &lay, t0 + DAY);
+    record_session(&mut st, &cx, "text", "t", "T", &session(&[("teacher", "x", 0), ("to", "x", 0)]), "s2".into());
+    let ww: Vec<String> = weak_words(&st, &cx).into_iter().map(|w| w.w).collect();
+    assert_eq!(ww, vec!["teacher"]);
+    // 5 good days within 14 (one day off in between) → strong
+    let mut learned = vec![];
+    for (i, d) in [2.0, 3.0, 5.0, 6.0, 7.0].iter().enumerate() {
+        let cx = ctx(&course, &lay, t0 + d * DAY);
+        learned = record_session(&mut st, &cx, "drill", "weakwords", "W", &session(&[("teacher", "ooooooo", 7)]), format!("g{i}"));
+        if i < 4 {
+            assert!(learned.is_empty());
+            assert_eq!(weak_words(&st, &cx)[0].streak, i + 1);
+        }
+    }
+    assert_eq!(learned, vec!["teacher"]);
+    assert_eq!(learned_list(&st), vec!["teacher"]);
+    // adding it again makes it weak again
+    let (added, skipped) = add_weak_words(&mut st, "Teacher, 123 because", t0 + 9.0 * DAY);
+    assert_eq!(added, vec!["teacher", "because"]);
+    assert_eq!(skipped, vec!["123"]);
+    let cx = ctx(&course, &lay, t0 + 9.0 * DAY);
+    assert_eq!(weak_words(&st, &cx).len(), 2);
+    assert!(learned_list(&st).is_empty());
+    // removed words stay out
+    st.weak_removed.insert("w_because".into(), t0 + 10.0 * DAY);
+    assert_eq!(weak_words(&st, &cx).len(), 1);
+}
+
+#[test]
+fn weak_words_drill_has_every_word_seven_times_with_fillers() {
+    let lay = Layout::build("us");
+    let course = resolve_course(&lay);
+    let mut st = State::default();
+    let now = 1_795_000_000_000.0;
+    add_weak_words(&mut st, "teacher because world light", now);
+    let cx = ctx(&course, &lay, now);
+    let mut r = XorShift::new(42);
+    let mut rng = || r.next_f64();
+    let d = weak_words_drill(&st, &cx, 18, false, &mut rng);
+    let w: Vec<&str> = d.split(' ').collect();
+    for x in ["teacher", "because", "world", "light"] {
+        assert_eq!(w.iter().filter(|y| **y == x).count(), 7, "{x} in {d}");
+    }
+    assert_eq!(w.len(), 28 + 28 / 3);
+    assert!(w.windows(2).all(|p| p[0] != p[1]), "{d}");
+    let timed = weak_words_drill(&st, &cx, 40, true, &mut rng);
+    let tw: Vec<&str> = timed.split(' ').filter(|x| ["teacher", "because", "world", "light"].contains(x)).collect();
+    assert_eq!(tw.len(), 40);
+    for x in ["teacher", "because", "world", "light"] {
+        assert!(tw[..4].contains(&x), "each round has every word");
+    }
+}
+
+#[test]
+fn drills_and_hands() {
+    let lay = Layout::build("us");
+    let course = resolve_course(&lay);
+    let st = State::default();
+    let mut r = XorShift::new(7);
+    let mut rng = || r.next_f64();
+    let (lw, _, _) = hand_words(&st, &course, &lay, "L");
+    assert!(lw.iter().all(|w| w.chars().all(|c| "qwertasdfgzxcvb".contains(c))));
+    let (rw, _, _) = hand_words(&st, &course, &lay, "R");
+    assert!(rw.iter().all(|w| w.chars().all(|c| "yuiophjklnm".contains(c))));
+    let d = weak_drill(&st, &course, 18, &mut rng);
+    assert_eq!(d.split(' ').count(), 18);
+    let known = allowed_chars(&course, 0);
+    assert!(d.chars().all(|c| known.contains(&c)), "{d}");
+}
+
+#[test]
+fn done_today_and_static_lessons() {
+    let lay = Layout::build("us");
+    let course = resolve_course(&lay);
+    let mut st = State::default();
+    let now = 1_795_000_000_000.0;
+    let cx = ctx(&course, &lay, now);
+    let s = SessionStats { wpm: 20.0, acc: 98.0, ms: 30_000.0, ..Default::default() };
+    record_session(&mut st, &cx, "text", "t1:p0", "x", &s, "a".into());
+    record_session(&mut st, &cx, "library", "home-row-warmup:0", "x", &s, "b".into());
+    let set = done_today_set(&st, &cx);
+    assert!(set.contains("text|t1:p") && set.contains("library|home-row-warmup:*"));
+    assert!(!done_today_set(&st, &ctx(&course, &lay, now + DAY)).contains("text|t1:p"));
+    let lessons = all_lessons(&st);
+    assert_eq!(lessons.len(), 9);
+    for l in &lessons {
+        let w = count_words(&l.text);
+        assert!((95..=120).contains(&w), "{} has {w} words", l.id);
+        assert_eq!(lib_info(&st, l, &lay).parts, 1);
+    }
+    assert_eq!(sum_nums(&st.daily_by_dev)[&day_utc(now)], 60.0);
+}

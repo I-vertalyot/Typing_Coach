@@ -1,0 +1,1374 @@
+{
+ "fingers": {
+  "lp": {
+   "name": "left little finger",
+   "zone": "pinky",
+   "hand": "L"
+  },
+  "lr": {
+   "name": "left ring finger",
+   "zone": "ring",
+   "hand": "L"
+  },
+  "lm": {
+   "name": "left middle finger",
+   "zone": "middle",
+   "hand": "L"
+  },
+  "li": {
+   "name": "left index finger",
+   "zone": "lindex",
+   "hand": "L"
+  },
+  "ri": {
+   "name": "right index finger",
+   "zone": "rindex",
+   "hand": "R"
+  },
+  "rm": {
+   "name": "right middle finger",
+   "zone": "middle",
+   "hand": "R"
+  },
+  "rr": {
+   "name": "right ring finger",
+   "zone": "ring",
+   "hand": "R"
+  },
+  "rp": {
+   "name": "right little finger",
+   "zone": "pinky",
+   "hand": "R"
+  },
+  "th": {
+   "name": "thumb",
+   "zone": "thumb",
+   "hand": ""
+  }
+ },
+ "phys": [
+  [
+   {
+    "c": "Backquote",
+    "f": "lp"
+   },
+   {
+    "c": "Digit1",
+    "f": "lp"
+   },
+   {
+    "c": "Digit2",
+    "f": "lr"
+   },
+   {
+    "c": "Digit3",
+    "f": "lm"
+   },
+   {
+    "c": "Digit4",
+    "f": "li"
+   },
+   {
+    "c": "Digit5",
+    "f": "li"
+   },
+   {
+    "c": "Digit6",
+    "f": "ri"
+   },
+   {
+    "c": "Digit7",
+    "f": "ri"
+   },
+   {
+    "c": "Digit8",
+    "f": "rm"
+   },
+   {
+    "c": "Digit9",
+    "f": "rr"
+   },
+   {
+    "c": "Digit0",
+    "f": "rp"
+   },
+   {
+    "c": "Minus",
+    "f": "rp"
+   },
+   {
+    "c": "Equal",
+    "f": "rp"
+   },
+   {
+    "c": "Backspace",
+    "f": "rp",
+    "w": 2,
+    "sp": "Backspace"
+   }
+  ],
+  [
+   {
+    "c": "Tab",
+    "f": "lp",
+    "w": 1.5,
+    "sp": "Tab"
+   },
+   {
+    "c": "KeyQ",
+    "f": "lp"
+   },
+   {
+    "c": "KeyW",
+    "f": "lr"
+   },
+   {
+    "c": "KeyE",
+    "f": "lm"
+   },
+   {
+    "c": "KeyR",
+    "f": "li"
+   },
+   {
+    "c": "KeyT",
+    "f": "li"
+   },
+   {
+    "c": "KeyY",
+    "f": "ri"
+   },
+   {
+    "c": "KeyU",
+    "f": "ri"
+   },
+   {
+    "c": "KeyI",
+    "f": "rm"
+   },
+   {
+    "c": "KeyO",
+    "f": "rr"
+   },
+   {
+    "c": "KeyP",
+    "f": "rp"
+   },
+   {
+    "c": "BracketLeft",
+    "f": "rp"
+   },
+   {
+    "c": "BracketRight",
+    "f": "rp"
+   },
+   {
+    "c": "Backslash",
+    "f": "rp",
+    "w": 1.5,
+    "ansi": true
+   },
+   {
+    "c": "EnterTop",
+    "f": "rp",
+    "w": 1.5,
+    "iso": true,
+    "sp": "Enter",
+    "enterTop": true
+   }
+  ],
+  [
+   {
+    "c": "CapsLock",
+    "f": "lp",
+    "w": 1.75,
+    "sp": "Caps"
+   },
+   {
+    "c": "KeyA",
+    "f": "lp"
+   },
+   {
+    "c": "KeyS",
+    "f": "lr"
+   },
+   {
+    "c": "KeyD",
+    "f": "lm"
+   },
+   {
+    "c": "KeyF",
+    "f": "li",
+    "bump": true
+   },
+   {
+    "c": "KeyG",
+    "f": "li"
+   },
+   {
+    "c": "KeyH",
+    "f": "ri"
+   },
+   {
+    "c": "KeyJ",
+    "f": "ri",
+    "bump": true
+   },
+   {
+    "c": "KeyK",
+    "f": "rm"
+   },
+   {
+    "c": "KeyL",
+    "f": "rr"
+   },
+   {
+    "c": "Semicolon",
+    "f": "rp"
+   },
+   {
+    "c": "Quote",
+    "f": "rp"
+   },
+   {
+    "c": "Backslash",
+    "f": "rp",
+    "iso": true
+   },
+   {
+    "c": "Enter",
+    "f": "rp",
+    "w": 2.25,
+    "ansi": true,
+    "sp": "Enter"
+   },
+   {
+    "c": "Enter",
+    "f": "rp",
+    "w": 1.25,
+    "iso": true,
+    "sp": "",
+    "enterBottom": true
+   }
+  ],
+  [
+   {
+    "c": "ShiftLeft",
+    "f": "lp",
+    "w": 2.25,
+    "ansi": true,
+    "sp": "Shift"
+   },
+   {
+    "c": "ShiftLeft",
+    "f": "lp",
+    "w": 1.25,
+    "iso": true,
+    "sp": "Shift"
+   },
+   {
+    "c": "IntlBackslash",
+    "f": "lp",
+    "iso": true
+   },
+   {
+    "c": "KeyZ",
+    "f": "lp"
+   },
+   {
+    "c": "KeyX",
+    "f": "lr"
+   },
+   {
+    "c": "KeyC",
+    "f": "lm"
+   },
+   {
+    "c": "KeyV",
+    "f": "li"
+   },
+   {
+    "c": "KeyB",
+    "f": "li"
+   },
+   {
+    "c": "KeyN",
+    "f": "ri"
+   },
+   {
+    "c": "KeyM",
+    "f": "ri"
+   },
+   {
+    "c": "Comma",
+    "f": "rm"
+   },
+   {
+    "c": "Period",
+    "f": "rr"
+   },
+   {
+    "c": "Slash",
+    "f": "rp"
+   },
+   {
+    "c": "ShiftRight",
+    "f": "rp",
+    "w": 2.75,
+    "sp": "Shift"
+   }
+  ],
+  [
+   {
+    "c": "ControlLeft",
+    "f": "lp",
+    "w": 1.25,
+    "sp": "Ctrl",
+    "mod": true
+   },
+   {
+    "c": "MetaLeft",
+    "f": "th",
+    "w": 1.25,
+    "sp": "",
+    "mod": true
+   },
+   {
+    "c": "AltLeft",
+    "f": "th",
+    "w": 1.25,
+    "sp": "Alt",
+    "mod": true
+   },
+   {
+    "c": "Space",
+    "f": "th",
+    "w": 6.25,
+    "sp": ""
+   },
+   {
+    "c": "AltRight",
+    "f": "th",
+    "w": 1.25,
+    "sp": "Alt",
+    "mod": true
+   },
+   {
+    "c": "MetaRight",
+    "f": "th",
+    "w": 1.25,
+    "sp": "",
+    "mod": true
+   },
+   {
+    "c": "ContextMenu",
+    "f": "rp",
+    "w": 1.25,
+    "sp": "",
+    "mod": true
+   },
+   {
+    "c": "ControlRight",
+    "f": "rp",
+    "w": 1.25,
+    "sp": "Ctrl",
+    "mod": true
+   }
+  ]
+ ],
+ "order": [
+  "us",
+  "uk",
+  "cz",
+  "czq",
+  "de"
+ ],
+ "presets": {
+  "us": {
+   "name": "English (US)",
+   "iso": false,
+   "map": {
+    "KeyQ": [
+     "q",
+     "Q"
+    ],
+    "KeyW": [
+     "w",
+     "W"
+    ],
+    "KeyE": [
+     "e",
+     "E"
+    ],
+    "KeyR": [
+     "r",
+     "R"
+    ],
+    "KeyT": [
+     "t",
+     "T"
+    ],
+    "KeyY": [
+     "y",
+     "Y"
+    ],
+    "KeyU": [
+     "u",
+     "U"
+    ],
+    "KeyI": [
+     "i",
+     "I"
+    ],
+    "KeyO": [
+     "o",
+     "O"
+    ],
+    "KeyP": [
+     "p",
+     "P"
+    ],
+    "KeyA": [
+     "a",
+     "A"
+    ],
+    "KeyS": [
+     "s",
+     "S"
+    ],
+    "KeyD": [
+     "d",
+     "D"
+    ],
+    "KeyF": [
+     "f",
+     "F"
+    ],
+    "KeyG": [
+     "g",
+     "G"
+    ],
+    "KeyH": [
+     "h",
+     "H"
+    ],
+    "KeyJ": [
+     "j",
+     "J"
+    ],
+    "KeyK": [
+     "k",
+     "K"
+    ],
+    "KeyL": [
+     "l",
+     "L"
+    ],
+    "KeyZ": [
+     "z",
+     "Z"
+    ],
+    "KeyX": [
+     "x",
+     "X"
+    ],
+    "KeyC": [
+     "c",
+     "C"
+    ],
+    "KeyV": [
+     "v",
+     "V"
+    ],
+    "KeyB": [
+     "b",
+     "B"
+    ],
+    "KeyN": [
+     "n",
+     "N"
+    ],
+    "KeyM": [
+     "m",
+     "M"
+    ],
+    "Backquote": [
+     "`",
+     "~"
+    ],
+    "Digit1": [
+     "1",
+     "!"
+    ],
+    "Digit2": [
+     "2",
+     "@"
+    ],
+    "Digit3": [
+     "3",
+     "#"
+    ],
+    "Digit4": [
+     "4",
+     "$"
+    ],
+    "Digit5": [
+     "5",
+     "%"
+    ],
+    "Digit6": [
+     "6",
+     "^"
+    ],
+    "Digit7": [
+     "7",
+     "&"
+    ],
+    "Digit8": [
+     "8",
+     "*"
+    ],
+    "Digit9": [
+     "9",
+     "("
+    ],
+    "Digit0": [
+     "0",
+     ")"
+    ],
+    "Minus": [
+     "-",
+     "_"
+    ],
+    "Equal": [
+     "=",
+     "+"
+    ],
+    "BracketLeft": [
+     "[",
+     "{"
+    ],
+    "BracketRight": [
+     "]",
+     "}"
+    ],
+    "Backslash": [
+     "\\",
+     "|"
+    ],
+    "Semicolon": [
+     ";",
+     ":"
+    ],
+    "Quote": [
+     "'",
+     "\""
+    ],
+    "Comma": [
+     ",",
+     "<"
+    ],
+    "Period": [
+     ".",
+     ">"
+    ],
+    "Slash": [
+     "/",
+     "?"
+    ]
+   }
+  },
+  "uk": {
+   "name": "English (UK)",
+   "iso": true,
+   "map": {
+    "KeyQ": [
+     "q",
+     "Q"
+    ],
+    "KeyW": [
+     "w",
+     "W"
+    ],
+    "KeyE": [
+     "e",
+     "E"
+    ],
+    "KeyR": [
+     "r",
+     "R"
+    ],
+    "KeyT": [
+     "t",
+     "T"
+    ],
+    "KeyY": [
+     "y",
+     "Y"
+    ],
+    "KeyU": [
+     "u",
+     "U"
+    ],
+    "KeyI": [
+     "i",
+     "I"
+    ],
+    "KeyO": [
+     "o",
+     "O"
+    ],
+    "KeyP": [
+     "p",
+     "P"
+    ],
+    "KeyA": [
+     "a",
+     "A"
+    ],
+    "KeyS": [
+     "s",
+     "S"
+    ],
+    "KeyD": [
+     "d",
+     "D"
+    ],
+    "KeyF": [
+     "f",
+     "F"
+    ],
+    "KeyG": [
+     "g",
+     "G"
+    ],
+    "KeyH": [
+     "h",
+     "H"
+    ],
+    "KeyJ": [
+     "j",
+     "J"
+    ],
+    "KeyK": [
+     "k",
+     "K"
+    ],
+    "KeyL": [
+     "l",
+     "L"
+    ],
+    "KeyZ": [
+     "z",
+     "Z"
+    ],
+    "KeyX": [
+     "x",
+     "X"
+    ],
+    "KeyC": [
+     "c",
+     "C"
+    ],
+    "KeyV": [
+     "v",
+     "V"
+    ],
+    "KeyB": [
+     "b",
+     "B"
+    ],
+    "KeyN": [
+     "n",
+     "N"
+    ],
+    "KeyM": [
+     "m",
+     "M"
+    ],
+    "Backquote": [
+     "`",
+     "¬"
+    ],
+    "Digit1": [
+     "1",
+     "!"
+    ],
+    "Digit2": [
+     "2",
+     "\""
+    ],
+    "Digit3": [
+     "3",
+     "£"
+    ],
+    "Digit4": [
+     "4",
+     "$"
+    ],
+    "Digit5": [
+     "5",
+     "%"
+    ],
+    "Digit6": [
+     "6",
+     "^"
+    ],
+    "Digit7": [
+     "7",
+     "&"
+    ],
+    "Digit8": [
+     "8",
+     "*"
+    ],
+    "Digit9": [
+     "9",
+     "("
+    ],
+    "Digit0": [
+     "0",
+     ")"
+    ],
+    "Minus": [
+     "-",
+     "_"
+    ],
+    "Equal": [
+     "=",
+     "+"
+    ],
+    "BracketLeft": [
+     "[",
+     "{"
+    ],
+    "BracketRight": [
+     "]",
+     "}"
+    ],
+    "Semicolon": [
+     ";",
+     ":"
+    ],
+    "Quote": [
+     "'",
+     "@"
+    ],
+    "Backslash": [
+     "#",
+     "~"
+    ],
+    "IntlBackslash": [
+     "\\",
+     "|"
+    ],
+    "Comma": [
+     ",",
+     "<"
+    ],
+    "Period": [
+     ".",
+     ">"
+    ],
+    "Slash": [
+     "/",
+     "?"
+    ]
+   }
+  },
+  "cz": {
+   "name": "Czech (QWERTZ)",
+   "iso": true,
+   "map": {
+    "KeyQ": [
+     "q",
+     "Q"
+    ],
+    "KeyW": [
+     "w",
+     "W"
+    ],
+    "KeyE": [
+     "e",
+     "E"
+    ],
+    "KeyR": [
+     "r",
+     "R"
+    ],
+    "KeyT": [
+     "t",
+     "T"
+    ],
+    "KeyY": [
+     "z",
+     "Z"
+    ],
+    "KeyU": [
+     "u",
+     "U"
+    ],
+    "KeyI": [
+     "i",
+     "I"
+    ],
+    "KeyO": [
+     "o",
+     "O"
+    ],
+    "KeyP": [
+     "p",
+     "P"
+    ],
+    "KeyA": [
+     "a",
+     "A"
+    ],
+    "KeyS": [
+     "s",
+     "S"
+    ],
+    "KeyD": [
+     "d",
+     "D"
+    ],
+    "KeyF": [
+     "f",
+     "F"
+    ],
+    "KeyG": [
+     "g",
+     "G"
+    ],
+    "KeyH": [
+     "h",
+     "H"
+    ],
+    "KeyJ": [
+     "j",
+     "J"
+    ],
+    "KeyK": [
+     "k",
+     "K"
+    ],
+    "KeyL": [
+     "l",
+     "L"
+    ],
+    "KeyZ": [
+     "y",
+     "Y"
+    ],
+    "KeyX": [
+     "x",
+     "X"
+    ],
+    "KeyC": [
+     "c",
+     "C"
+    ],
+    "KeyV": [
+     "v",
+     "V"
+    ],
+    "KeyB": [
+     "b",
+     "B"
+    ],
+    "KeyN": [
+     "n",
+     "N"
+    ],
+    "KeyM": [
+     "m",
+     "M"
+    ],
+    "Backquote": [
+     ";",
+     "°"
+    ],
+    "Digit1": [
+     "+",
+     "1"
+    ],
+    "Digit2": [
+     "ě",
+     "2"
+    ],
+    "Digit3": [
+     "š",
+     "3"
+    ],
+    "Digit4": [
+     "č",
+     "4"
+    ],
+    "Digit5": [
+     "ř",
+     "5"
+    ],
+    "Digit6": [
+     "ž",
+     "6"
+    ],
+    "Digit7": [
+     "ý",
+     "7"
+    ],
+    "Digit8": [
+     "á",
+     "8"
+    ],
+    "Digit9": [
+     "í",
+     "9"
+    ],
+    "Digit0": [
+     "é",
+     "0"
+    ],
+    "Minus": [
+     "=",
+     "%"
+    ],
+    "Equal": [
+     "~´",
+     "~ˇ"
+    ],
+    "BracketLeft": [
+     "ú",
+     "/"
+    ],
+    "BracketRight": [
+     ")",
+     "("
+    ],
+    "Semicolon": [
+     "ů",
+     "\""
+    ],
+    "Quote": [
+     "§",
+     "!"
+    ],
+    "Backslash": [
+     "~¨",
+     "'"
+    ],
+    "IntlBackslash": [
+     "\\",
+     "|"
+    ],
+    "Comma": [
+     ",",
+     "?"
+    ],
+    "Period": [
+     ".",
+     ":"
+    ],
+    "Slash": [
+     "-",
+     "_"
+    ]
+   }
+  },
+  "czq": {
+   "name": "Czech (QWERTY)",
+   "iso": true,
+   "map": {
+    "KeyQ": [
+     "q",
+     "Q"
+    ],
+    "KeyW": [
+     "w",
+     "W"
+    ],
+    "KeyE": [
+     "e",
+     "E"
+    ],
+    "KeyR": [
+     "r",
+     "R"
+    ],
+    "KeyT": [
+     "t",
+     "T"
+    ],
+    "KeyY": [
+     "y",
+     "Y"
+    ],
+    "KeyU": [
+     "u",
+     "U"
+    ],
+    "KeyI": [
+     "i",
+     "I"
+    ],
+    "KeyO": [
+     "o",
+     "O"
+    ],
+    "KeyP": [
+     "p",
+     "P"
+    ],
+    "KeyA": [
+     "a",
+     "A"
+    ],
+    "KeyS": [
+     "s",
+     "S"
+    ],
+    "KeyD": [
+     "d",
+     "D"
+    ],
+    "KeyF": [
+     "f",
+     "F"
+    ],
+    "KeyG": [
+     "g",
+     "G"
+    ],
+    "KeyH": [
+     "h",
+     "H"
+    ],
+    "KeyJ": [
+     "j",
+     "J"
+    ],
+    "KeyK": [
+     "k",
+     "K"
+    ],
+    "KeyL": [
+     "l",
+     "L"
+    ],
+    "KeyZ": [
+     "z",
+     "Z"
+    ],
+    "KeyX": [
+     "x",
+     "X"
+    ],
+    "KeyC": [
+     "c",
+     "C"
+    ],
+    "KeyV": [
+     "v",
+     "V"
+    ],
+    "KeyB": [
+     "b",
+     "B"
+    ],
+    "KeyN": [
+     "n",
+     "N"
+    ],
+    "KeyM": [
+     "m",
+     "M"
+    ],
+    "Backquote": [
+     ";",
+     "°"
+    ],
+    "Digit1": [
+     "+",
+     "1"
+    ],
+    "Digit2": [
+     "ě",
+     "2"
+    ],
+    "Digit3": [
+     "š",
+     "3"
+    ],
+    "Digit4": [
+     "č",
+     "4"
+    ],
+    "Digit5": [
+     "ř",
+     "5"
+    ],
+    "Digit6": [
+     "ž",
+     "6"
+    ],
+    "Digit7": [
+     "ý",
+     "7"
+    ],
+    "Digit8": [
+     "á",
+     "8"
+    ],
+    "Digit9": [
+     "í",
+     "9"
+    ],
+    "Digit0": [
+     "é",
+     "0"
+    ],
+    "Minus": [
+     "=",
+     "%"
+    ],
+    "Equal": [
+     "~´",
+     "~ˇ"
+    ],
+    "BracketLeft": [
+     "ú",
+     "/"
+    ],
+    "BracketRight": [
+     ")",
+     "("
+    ],
+    "Semicolon": [
+     "ů",
+     "\""
+    ],
+    "Quote": [
+     "§",
+     "!"
+    ],
+    "Backslash": [
+     "~¨",
+     "'"
+    ],
+    "IntlBackslash": [
+     "\\",
+     "|"
+    ],
+    "Comma": [
+     ",",
+     "?"
+    ],
+    "Period": [
+     ".",
+     ":"
+    ],
+    "Slash": [
+     "-",
+     "_"
+    ]
+   }
+  },
+  "de": {
+   "name": "German (QWERTZ)",
+   "iso": true,
+   "map": {
+    "KeyQ": [
+     "q",
+     "Q"
+    ],
+    "KeyW": [
+     "w",
+     "W"
+    ],
+    "KeyE": [
+     "e",
+     "E"
+    ],
+    "KeyR": [
+     "r",
+     "R"
+    ],
+    "KeyT": [
+     "t",
+     "T"
+    ],
+    "KeyY": [
+     "z",
+     "Z"
+    ],
+    "KeyU": [
+     "u",
+     "U"
+    ],
+    "KeyI": [
+     "i",
+     "I"
+    ],
+    "KeyO": [
+     "o",
+     "O"
+    ],
+    "KeyP": [
+     "p",
+     "P"
+    ],
+    "KeyA": [
+     "a",
+     "A"
+    ],
+    "KeyS": [
+     "s",
+     "S"
+    ],
+    "KeyD": [
+     "d",
+     "D"
+    ],
+    "KeyF": [
+     "f",
+     "F"
+    ],
+    "KeyG": [
+     "g",
+     "G"
+    ],
+    "KeyH": [
+     "h",
+     "H"
+    ],
+    "KeyJ": [
+     "j",
+     "J"
+    ],
+    "KeyK": [
+     "k",
+     "K"
+    ],
+    "KeyL": [
+     "l",
+     "L"
+    ],
+    "KeyZ": [
+     "y",
+     "Y"
+    ],
+    "KeyX": [
+     "x",
+     "X"
+    ],
+    "KeyC": [
+     "c",
+     "C"
+    ],
+    "KeyV": [
+     "v",
+     "V"
+    ],
+    "KeyB": [
+     "b",
+     "B"
+    ],
+    "KeyN": [
+     "n",
+     "N"
+    ],
+    "KeyM": [
+     "m",
+     "M"
+    ],
+    "Backquote": [
+     "~^",
+     "°"
+    ],
+    "Digit1": [
+     "1",
+     "!"
+    ],
+    "Digit2": [
+     "2",
+     "\""
+    ],
+    "Digit3": [
+     "3",
+     "§"
+    ],
+    "Digit4": [
+     "4",
+     "$"
+    ],
+    "Digit5": [
+     "5",
+     "%"
+    ],
+    "Digit6": [
+     "6",
+     "&"
+    ],
+    "Digit7": [
+     "7",
+     "/"
+    ],
+    "Digit8": [
+     "8",
+     "("
+    ],
+    "Digit9": [
+     "9",
+     ")"
+    ],
+    "Digit0": [
+     "0",
+     "="
+    ],
+    "Minus": [
+     "ß",
+     "?"
+    ],
+    "Equal": [
+     "~´",
+     "~`"
+    ],
+    "BracketLeft": [
+     "ü",
+     "Ü"
+    ],
+    "BracketRight": [
+     "+",
+     "*"
+    ],
+    "Semicolon": [
+     "ö",
+     "Ö"
+    ],
+    "Quote": [
+     "ä",
+     "Ä"
+    ],
+    "Backslash": [
+     "#",
+     "'"
+    ],
+    "IntlBackslash": [
+     "<",
+     ">"
+    ],
+    "Comma": [
+     ",",
+     ";"
+    ],
+    "Period": [
+     ".",
+     ":"
+    ],
+    "Slash": [
+     "-",
+     "_"
+    ]
+   }
+  }
+ }
+}
