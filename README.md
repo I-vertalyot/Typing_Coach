@@ -1,5 +1,7 @@
 # Typing Coach
 
+> **The app is now a Mac app written in Rust (Tauri), with sync between Macs through iCloud Drive.** Download it, and read how to install it and sync it, in [rust/README.md](rust/README.md). The web version below stays online but is no longer updated.
+
 Learn to type with all ten fingers. Every lesson also teaches one English writing point and one tip for writing clear requests to Claude.
 
 The app runs on claude.ai as an artifact: <https://claude.ai/artifact/W7HvM26PnqhCP3yNSNfRcA>. Only its owner can open it until it is shared.
