@@ -242,6 +242,7 @@ pub fn start_drill(kind: &str) {
     let secs = with(|a| a.state.settings.drill_time);
     let n = if secs > 0.0 { (secs / 60.0 * 90.0).ceil() as usize + 10 } else { 18 };
     let mut r = rnd;
+    let common_n = common_count();
     let (text, title) = app::ctx_now(|st, cx| {
         let learned = allowed_chars(cx.course, pg::learned_index(st, cx.course));
         match kind {
@@ -276,7 +277,7 @@ pub fn start_drill(kind: &str) {
                 (out.join(" "), "Both hands, word by word".to_string())
             }
             _ => {
-                let c = common_count();
+                let c = common_n;
                 let words: Vec<String> = content().common.iter().take(c).cloned().collect();
                 (make_drill(&words, &allowed_chars(cx.course, 12), &[], n, &mut r), format!("Common English words (top {c})"))
             }

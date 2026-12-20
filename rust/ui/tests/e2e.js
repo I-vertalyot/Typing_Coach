@@ -7,6 +7,7 @@ const path = require('path');
 
 const DIST = path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist'));
 let failed = 0;
+let lastPage = null;
 const ok = (cond, msg) => { if (cond) console.log('  ok', msg); else { failed++; console.log('  FAIL', msg); } };
 
 function serve() {
@@ -30,6 +31,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     const page = await ctx.newPage();
+    lastPage = page;
     page.errors = [];
     page.on('pageerror', e => page.errors.push(String(e)));
     page.on('console', m => { if (m.type() === 'error' && !/ERR_|net::|Failed to load/.test(m.text())) page.errors.push(m.text()); });
@@ -215,4 +217,11 @@ async function main() {
   console.log(failed ? '\n' + failed + ' FAILED' : '\nALL RUST UI CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 }
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(async e => {
+  console.error(e);
+  if (lastPage) {
+    console.error('page errors:', lastPage.errors.join(' | ') || 'none');
+    try { console.error('toast:', await lastPage.textContent('#toast')); console.error('hash:', await lastPage.evaluate(() => location.hash)); } catch (_) {}
+  }
+  process.exit(1);
+});
