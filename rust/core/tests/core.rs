@@ -291,3 +291,54 @@ fn done_today_and_static_lessons() {
     }
     assert_eq!(sum_nums(&st.daily_by_dev)[&day_utc(now)], 60.0);
 }
+
+#[test]
+fn reset_today_on_two_macs() {
+    let day = "2026-12-21";
+    let midnight = 1_000_000_000.0;
+    let yesterday = midnight - 3_600_000.0;
+    // Mac A and Mac B both practised today; A also yesterday
+    let mut a = State::default();
+    a.history = vec![hist("a-old", yesterday), hist("a1", midnight + 1000.0)];
+    a.daily_by_dev.insert("A".into(), BTreeMap::from([("2026-12-20".to_string(), 300.0), (day.to_string(), 60.0)]));
+    let mut b = State::default();
+    b.history = vec![hist("b1", midnight + 2000.0)];
+    b.daily_by_dev.insert("B".into(), BTreeMap::from([(day.to_string(), 120.0)]));
+    let a = merge(&a, &b, "A").state;
+    let b = merge(&b, &a, "B").state;
+    assert_eq!(daily_totals(&a).get(day), Some(&180.0));
+
+    // A resets today
+    let mut a = a;
+    reset_day(&mut a, day, midnight, midnight + 5000.0);
+    assert_eq!(a.history.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), vec!["a-old"], "yesterday stays");
+    assert_eq!(daily_totals(&a).get(day), None, "today's minutes start from zero");
+    assert_eq!(daily_totals(&a).get("2026-12-20"), Some(&300.0), "yesterday's minutes stay");
+
+    // B's file still has today's results: the merge must not bring them back
+    let m = merge(&a, &b, "A");
+    assert!(m.state.history.iter().all(|h| h.id != "b1"), "B's result from before the reset is dropped");
+    assert_eq!(daily_totals(&m.state).get(day), None);
+    assert!(m.changed_vs_remote, "B must learn about the reset");
+    let mut a = m.state;
+    // B merges A's file: B is reset too
+    let mut b = merge(&b, &a, "B").state;
+    assert!(b.history.iter().all(|h| h.id != "b1"));
+    assert_eq!(daily_totals(&b).get(day), None);
+
+    // after the reset both Macs practise again: only the new time and results count
+    a.daily_by_dev.get_mut("A").unwrap().insert(day.into(), 60.0 + 45.0);
+    a.history.push(hist("a2", midnight + 9000.0));
+    b.daily_by_dev.get_mut("B").unwrap().insert(day.into(), 120.0 + 30.0);
+    b.history.push(hist("b2", midnight + 9500.0));
+    let a2 = merge(&a, &b, "A").state;
+    assert_eq!(daily_totals(&a2).get(day), Some(&75.0));
+    let ids: Vec<_> = a2.history.iter().map(|h| h.id.as_str()).collect();
+    assert_eq!(ids, vec!["a-old", "a2", "b2"]);
+
+    // a later full reset clears the day markers too
+    let mut c = a2.clone();
+    c.reset_at = midnight + 20000.0;
+    let m = merge(&c, &a2, "A").state;
+    assert!(m.day_resets.is_empty());
+}

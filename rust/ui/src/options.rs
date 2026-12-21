@@ -123,6 +123,7 @@ pub fn render_options(view: &Element) {
                         .cls("cta-row")
                         .child(h("button").cls("btn ghost").attr("type", "button").child(icon("copy")).txt("Copy a backup").click(copy_backup))
                         .child(h("button").cls("btn ghost").attr("type", "button").txt("Restore a backup").click(restore_backup))
+                        .child(h("button").cls("btn ghost").attr("type", "button").child(icon("undo")).txt("Reset today").click(reset_today))
                         .child(h("button").cls("btn danger-ghost").attr("type", "button").child(icon("trash")).txt("Reset progress").click(reset_all)),
                 ),
         );
@@ -307,6 +308,31 @@ fn restore_backup() {
                 }
                 None => toast("This is not a Typing Coach backup. Copy it again and paste all of it."),
             }
+        },
+    );
+}
+
+/// "Reset today": today's results, time and Done today marks go, on all your Macs.
+pub fn reset_today() {
+    let t = now();
+    let today = day_key(t);
+    let any = with(|a| a.state.history.iter().any(|x| day_key(x.t) == today) || typing_core::state::daily_totals(&a.state).get(&today).copied().unwrap_or(0.0) > 0.0);
+    if !any {
+        toast("Nothing to reset: you haven’t typed today yet.");
+        return;
+    }
+    dialog(
+        DialogOpts::new(
+            "Reset today’s progress?",
+            "Today’s results, your time today and the “Done today” marks are removed on all your devices. Lesson stars, weak keys and words, and your place in long texts stay.",
+            "Reset today",
+        )
+        .danger(),
+        move || {
+            with(|a| typing_core::state::reset_day(&mut a.state, &today, crate::dom::start_of_day(t), now()));
+            save_state();
+            toast("Today’s progress is reset.");
+            render();
         },
     );
 }

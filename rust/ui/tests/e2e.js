@@ -219,6 +219,37 @@ async function main() {
     await ctx.close();
   }
 
+  console.log('8. Reset today');
+  {
+    const { ctx, page } = await newPage();
+    const old = Date.now() - 3 * 86400e3;
+    // an older result, then one drill today
+    await page.evaluate(t => window.wasmBindings.ttSetState(JSON.stringify({ history: [{ id: 'old1', t, k: 'drill', r: 'common', title: 'Old drill', w: 40, a: 97, c: 200, d: 90 }] })), old);
+    await page.click('.drill:has-text("Common English words") button:has-text("Start")'); await page.waitForSelector('.tt-inner');
+    await page.waitForTimeout(1100);
+    await typeAll(page);
+    await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
+    ok(await page.$('.drill.done-today:has-text("Common English words")'), 'done today before the reset');
+    ok((await page.textContent('.today-time')) !== '0:00', 'today’s time counted: ' + await page.textContent('.today-time'));
+    await go(page, '#progress'); await page.waitForSelector('#reset-today');
+    await page.click('#reset-today');
+    ok((await page.textContent('.dialog')).includes('all your devices'), 'asks first and says it applies on all devices');
+    await page.click('.dialog .btn.danger');
+    await page.waitForTimeout(150);
+    const st = await state(page);
+    ok(st.history.length === 1 && st.history[0].id === 'old1', 'today’s results removed, older ones kept');
+    ok(Object.keys(st.dayResets || {}).length === 1, 'the reset is saved for sync');
+    ok((await page.textContent('.today-time')) === '0:00', 'today’s time back to 0:00');
+    ok((await page.textContent('.progress')).includes('Old drill'), 'Progress still shows the older result');
+    await go(page, '#practice'); await page.waitForSelector('.drills');
+    ok(!(await page.$('.drill.done-today')), 'no Done today marks');
+    await go(page, '#options'); await page.waitForSelector('.options');
+    await page.click('.options .btn >> text=Reset today');
+    ok((await page.textContent('#toast')).includes('Nothing to reset'), 'nothing to reset after a reset');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
   console.log('7. Updates (with a stand-in for the Mac app)');
   {
     // a fake Tauri bridge: records every command, answers like the Mac app does

@@ -8,7 +8,7 @@ use crate::typing::{fmt_acc, fmt_kpm, kpm};
 use crate::widgets::{bar_chart, line_chart, BarOpts, Keyboard, LineOpts};
 use std::collections::BTreeMap;
 use typing_core::progress as pg;
-use typing_core::state::{streak, sum_nums};
+use typing_core::state::{daily_totals, streak};
 use typing_core::text::fmt_time;
 use wasm_bindgen::JsValue;
 use web_sys::Element;
@@ -31,9 +31,14 @@ fn date_time(ms: f64) -> String {
 pub fn render_progress(view: &Element) {
     let (hist, course, layout, daily, goal, has_keys, weak, done_lessons, totals) = with(|a| {
         let done = a.course.iter().filter(|l| pg::lesson_info(&a.state, l).complete).count();
-        (a.state.history.clone(), a.course.clone(), a.layout.clone(), sum_nums(&a.state.daily_by_dev), a.state.settings.goal, pg::has_key_stats(&a.state), pg::weak_keys(&a.state, 6), done, pg::key_totals(&a.state))
+        (a.state.history.clone(), a.course.clone(), a.layout.clone(), daily_totals(&a.state), a.state.settings.goal, pg::has_key_stats(&a.state), pg::weak_keys(&a.state, 6), done, pg::key_totals(&a.state))
     });
-    let mut wrap = h("div").cls("wrap progress").child(h("header").cls("page-head").child(h("h1").cls("display").txt("Progress")));
+    let mut wrap = h("div").cls("wrap progress").child(
+        h("header")
+            .cls("page-head progress-head")
+            .child(h("h1").cls("display").txt("Progress"))
+            .child(h("button").cls("btn ghost small").attr("type", "button").id("reset-today").child(icon("undo")).txt("Reset today").click(crate::options::reset_today)),
+    );
     if hist.is_empty() {
         let ni = with(|a| pg::next_lesson_index(&a.state, &a.course)).unwrap_or(0);
         wrap = wrap.child(

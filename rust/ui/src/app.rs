@@ -203,7 +203,7 @@ fn fmt_long(ms: f64) -> String {
 }
 
 pub fn today_seconds() -> f64 {
-    with(|a| typing_core::state::sum_nums(&a.state.daily_by_dev).get(&day_key(now())).copied().unwrap_or(0.0))
+    with(|a| typing_core::state::daily_totals(&a.state).get(&day_key(now())).copied().unwrap_or(0.0))
 }
 
 /// Stopwatch: how long you typed today, on all your devices, plus the exercise you are typing now.

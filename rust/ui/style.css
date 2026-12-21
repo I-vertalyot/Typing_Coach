@@ -147,6 +147,8 @@ label { font-weight: 600; font-size: 14px; }
 .sec-head { display: grid; gap: 4px; margin: 34px 0 14px; }
 .sec-head.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .page-head { padding: 34px 0 6px; display: grid; gap: 10px; }
+.progress-head { grid-template-columns: 1fr auto; align-items: end; }
+.progress-head .btn svg { width: 16px; height: 16px; margin-right: 6px; }
 
 /* inline keycap */
 .kc {

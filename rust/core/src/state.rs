@@ -99,6 +99,16 @@ pub struct TextProg {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct WordLog(pub String, pub f64, pub String);
 
+/// "Reset today": results from `from` (the day's midnight) to `at` are dropped on every device,
+/// and the day's minutes count from what each device had at `at` (`base`: device → seconds).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DayReset {
+    pub from: f64,
+    pub at: f64,
+    pub base: Map<f64>,
+}
+
 /// A text of your own. `lib` = shown with the static lessons.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -148,6 +158,8 @@ pub struct State {
     pub texts: Map<Text>,
     /// Deleted texts: id → time of deletion.
     pub texts_deleted: Map<f64>,
+    /// Days reset with "Reset today": "YYYY-MM-DD" → the reset.
+    pub day_resets: Map<DayReset>,
 }
 
 impl Default for State {
@@ -174,6 +186,7 @@ impl Default for State {
             lib_done_by_dev: Map::new(),
             texts: Map::new(),
             texts_deleted: Map::new(),
+            day_resets: Map::new(),
         }
     }
 }
@@ -211,6 +224,32 @@ pub fn sum_nums(by_dev: &Map<Map<f64>>) -> Map<f64> {
     out
 }
 
+/// Seconds practised per day on all devices, counting each reset day from its reset.
+pub fn daily_totals(st: &State) -> Map<f64> {
+    let mut out = sum_nums(&st.daily_by_dev);
+    for (day, r) in &st.day_resets {
+        let before: f64 = st.daily_by_dev.iter().map(|(dev, m)| m.get(day).copied().unwrap_or(0.0).min(r.base.get(dev).copied().unwrap_or(0.0))).sum();
+        if let Some(v) = out.get_mut(day) {
+            *v = (*v - before).max(0.0);
+        }
+    }
+    out.retain(|_, v| *v > 0.0);
+    out
+}
+
+fn in_reset(st_resets: &Map<DayReset>, t: f64) -> bool {
+    st_resets.values().any(|r| t >= r.from && t <= r.at)
+}
+
+/// "Reset today": drop today's results and start today's minutes from zero, on every device.
+/// `from` is today's local midnight, `now` the time of the reset.
+pub fn reset_day(st: &mut State, day: &str, from: f64, now: f64) {
+    let base: Map<f64> = st.daily_by_dev.iter().filter_map(|(dev, m)| m.get(day).map(|v| (dev.clone(), *v))).collect();
+    st.day_resets.insert(day.to_string(), DayReset { from, at: now, base });
+    let resets = st.day_resets.clone();
+    st.history.retain(|h| !in_reset(&resets, h.t));
+}
+
 fn wipe_progress(x: &mut State, rs: f64) {
     x.lessons.clear();
     x.history.retain(|h| h.t >= rs);
@@ -224,6 +263,7 @@ fn wipe_progress(x: &mut State, rs: f64) {
     x.weak_removed.clear();
     x.lib_done_by_dev.clear();
     x.text_prog.clear();
+    x.day_resets.clear();
     x.reset_at = rs;
 }
 
@@ -345,6 +385,35 @@ pub fn merge(local: &State, remote: &State, my_dev: &str) -> Merged {
     }
     if remote_ids.iter().any(|id| !local_ids.contains(id)) {
         vs_local = true;
+    }
+    // "Reset today": the newest reset of each day wins, and results it covers are dropped
+    let days: BTreeSet<&String> = l.day_resets.keys().chain(r.day_resets.keys()).collect();
+    for day in days {
+        let pick = match (l.day_resets.get(day), r.day_resets.get(day)) {
+            (Some(a), Some(b)) => if a.at >= b.at { a } else { b },
+            (Some(a), None) => a,
+            (None, Some(b)) => b,
+            (None, None) => continue,
+        };
+        if pick.at >= s.reset_at {
+            s.day_resets.insert(day.clone(), pick.clone());
+        }
+    }
+    if s.day_resets != l.day_resets {
+        vs_local = true;
+    }
+    if s.day_resets != r.day_resets {
+        vs_remote = true;
+    }
+    let before = seen.len();
+    seen.retain(|_, h| !in_reset(&s.day_resets, h.t));
+    if seen.len() != before {
+        if l.history.iter().any(|h| in_reset(&s.day_resets, h.t)) {
+            vs_local = true;
+        }
+        if r.history.iter().any(|h| in_reset(&s.day_resets, h.t)) {
+            vs_remote = true;
+        }
     }
     let mut hist: Vec<Hist> = seen.into_values().collect();
     hist.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));

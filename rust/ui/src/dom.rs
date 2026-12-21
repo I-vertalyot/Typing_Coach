@@ -28,6 +28,16 @@ pub fn day_key(ms: f64) -> String {
     format!("{:04}-{:02}-{:02}", d.get_full_year(), d.get_month() + 1, d.get_date())
 }
 
+/// Local midnight of the day of `ms`.
+pub fn start_of_day(ms: f64) -> f64 {
+    let d = js_sys::Date::new(&JsValue::from_f64(ms));
+    d.set_hours(0);
+    d.set_minutes(0);
+    d.set_seconds(0);
+    d.set_milliseconds(0);
+    d.get_time()
+}
+
 pub fn set_timeout(ms: i32, f: impl FnOnce() + 'static) -> i32 {
     let cb = Closure::once_into_js(f);
     window().set_timeout_with_callback_and_timeout_and_arguments_0(cb.unchecked_ref(), ms).unwrap_or(0)
@@ -208,6 +218,7 @@ pub fn icon(name: &str) -> El {
         "clock" => r#"<circle cx="10" cy="11" r="6.5"/><path d="M10 7.5V11l2.5 1.5"/><path d="M8 2.5h4"/>"#,
         "plus" => r#"<path d="M10 4.5v11M4.5 10h11"/>"#,
         "edit" => r#"<path d="M4 16h3l8.5-8.5-3-3L4 13z"/>"#,
+        "undo" => r#"<path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4.5 9h7a4 4 0 0 1 0 8H9"/>"#,
         "trash" => r#"<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 9.5h5.6l.7-9.5"/>"#,
         "copy" => r#"<rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/>"#,
         "arrow" => r#"<path d="M4.5 10h11M11 5.5 15.5 10 11 14.5"/>"#,

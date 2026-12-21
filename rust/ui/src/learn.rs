@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use typing_core::content::{Lesson, Tip};
 use typing_core::course::allowed_chars;
 use typing_core::progress::{self as pg};
-use typing_core::state::{streak, sum_nums};
+use typing_core::state::{daily_totals, streak};
 use web_sys::Element;
 
 pub const DONE_TITLE: &str = "You did this today";
@@ -24,7 +24,7 @@ fn lesson_keys(l: &Lesson) -> El {
 
 pub fn render_learn(view: &Element) {
     let (course, ni, goal, today_min, strk) = with(|a| {
-        let daily = sum_nums(&a.state.daily_by_dev);
+        let daily = daily_totals(&a.state);
         (a.course.clone(), pg::next_lesson_index(&a.state, &a.course), if a.state.settings.goal > 0.0 { a.state.settings.goal } else { 10.0 }, 0.0, streak(&daily, now(), &day_key))
     });
     let _ = today_min;
