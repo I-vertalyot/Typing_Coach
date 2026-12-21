@@ -61,6 +61,12 @@ async function main() {
     ok(await page.isVisible('.timer-btn') && await page.isVisible('.today-chip'), 'timer and stopwatch in the top bar');
     ok((await page.textContent('#sync-btn')).includes('Saved on this device'), 'in a browser: saved on this device');
     ok(!(await page.$('.drill:has-text("Steno")')), 'no Steno basics');
+    const looks = await page.evaluate(() => ({
+      drills: getComputedStyle(document.querySelector('.drills')).display,
+      chip: getComputedStyle(document.querySelector('.len-btn')).borderRadius,
+      sheets: [...document.styleSheets].reduce((n, sh) => { try { return n + sh.cssRules.length; } catch (e) { return n; } }, 0),
+    }));
+    ok(looks.drills === 'grid' && looks.chip !== '0px' && looks.sheets > 300, 'the stylesheet is applied: ' + JSON.stringify(looks));
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }
@@ -237,6 +243,9 @@ async function main() {
     ok((await page.textContent('#update-panel')).includes('A new version is ready'), 'Options: a new version is ready');
     ok((await page.textContent('#update-panel')).includes('This version: 2.0.0'), 'shows this version');
     ok(await page.isChecked('#opt-checkUpdates'), 'automatic check is on by default');
+    await page.click('label[for="opt-checkUpdates"]');
+    ok(!(await page.isChecked('#opt-checkUpdates')), 'automatic check can be turned off');
+    await page.click('label[for="opt-checkUpdates"]');
     // make a change so a save is waiting, then install
     await page.click('label[for="opt-theme-dark"]');
     await page.click('#update-install');
@@ -246,9 +255,6 @@ async function main() {
     ok(iInst > 0 && iSave >= 0 && iSave < iInst, 'progress is saved before the update installs');
     ok((await page.evaluate(() => window.__calls.find(c => c[0] === 'install_update')[1].url)).endsWith('Typing-Coach.dmg'), 'installs the DMG from GitHub');
     ok((await page.textContent('#update-panel')).includes('isn’t in your Applications folder'), 'explains why it has to be installed by hand');
-    // turning off the automatic check
-    await page.click('label[for="opt-checkUpdates"]');
-    ok(!(await page.isChecked('#opt-checkUpdates')), 'automatic check can be turned off');
     // up to date
     await page.evaluate(() => { const inv = window.__TAURI__.core.invoke; window.__TAURI__.core.invoke = async (cmd, a) => cmd === 'check_update' ? { version: '2.0.0', current: 'bbb222', built: '', latest: 'bbb222', published: '', url: 'x', newer: false, error: '' } : inv(cmd, a); });
     await page.click('#update-check');

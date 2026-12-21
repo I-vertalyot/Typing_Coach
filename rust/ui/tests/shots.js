@@ -24,13 +24,13 @@ srv.listen(0, async () => {
     for (const [n, hash] of shots) {
       await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(400);
       const buf = await page.screenshot({ type: 'jpeg', quality: 55 });
-      console.log(`=====SHOT ${theme}-${n}=====`); console.log(buf.toString('base64')); console.log('=====END=====');
+      console.log(`=====SHOT ${theme}-${n}=====`); console.log(buf.toString('base64').match(/.{1,900}/g).join('\n')); console.log('=====END=====');
     }
     if (theme === 'light') {
       await page.evaluate(() => { location.hash = '#lesson-1'; }); await page.waitForTimeout(300);
       await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner'); await page.waitForTimeout(300);
       const buf = await page.screenshot({ type: 'jpeg', quality: 55 });
-      console.log('=====SHOT light-typing====='); console.log(buf.toString('base64')); console.log('=====END=====');
+      console.log('=====SHOT light-typing====='); console.log(buf.toString('base64').match(/.{1,900}/g).join('\n')); console.log('=====END=====');
       await page.keyboard.press('Escape');
     }
   }
