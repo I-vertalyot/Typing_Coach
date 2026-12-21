@@ -200,46 +200,49 @@ pub struct Hands {
 }
 
 impl Hands {
+    /// Two hands seen from above, palms down: tapered fingers of natural length, the thumb coming
+    /// out of the inner side of the palm. Each part is drawn twice: a slightly thicker outline layer
+    /// underneath and a fill layer on top, so the whole hand reads as one shape with one outline.
     pub fn new() -> Rc<Hands> {
         let root = svg("svg").attr("viewBox", "0 0 520 150").cls("hands").attr("role", "img").attr("aria-label", "Hands: the colored finger presses the next key");
-        let g = svg("g");
         let mut fingers: BTreeMap<String, Vec<Element>> = BTreeMap::new();
-        let left = [("lp", 66.0, 50.0, 24.0, 62.0), ("lr", 95.0, 26.0, 26.0, 82.0), ("lm", 126.0, 14.0, 26.0, 92.0), ("li", 157.0, 26.0, 26.0, 82.0)];
-        let mirror = |id: &str| match id {
-            "lp" => "rp",
-            "lr" => "rr",
-            "lm" => "rm",
-            _ => "ri",
+        // left hand: (id, base x, base y, length, width at base, width at tip, angle in degrees)
+        const PARTS: [(&str, f64, f64, f64, f64, f64, f64); 5] = [
+            ("p", 79.0, 100.0, 50.0, 21.0, 17.0, -12.0),
+            ("r", 105.0, 92.0, 68.0, 23.0, 18.5, -4.0),
+            ("m", 133.0, 90.0, 78.0, 24.0, 19.5, 0.0),
+            ("i", 161.0, 92.0, 70.0, 24.0, 19.5, 6.0),
+            ("th", 174.0, 128.0, 56.0, 28.0, 21.0, 44.0),
+        ];
+        let finger_d = |len: f64, wb: f64, wt: f64| {
+            let (b, t, r) = (wb / 2.0, wt / 2.0, wt / 2.0);
+            format!("M{} 0L{} {}A{r} {r} 0 0 1 {} {}L{} 0Z", -b, -t, -(len - r), t, -(len - r), b)
         };
-        let mut add = |id: &str, x: f64, y: f64, w: f64, hh: f64| {
-            let r = svg("rect")
-                .attr("x", &x.to_string())
-                .attr("y", &y.to_string())
-                .attr("width", &w.to_string())
-                .attr("height", &hh.to_string())
-                .attr("rx", &(w / 2.0).to_string())
-                .cls("fing")
-                .attr("data-zone", &finger(id).zone)
-                .attr("data-f", id);
-            fingers.entry(id.to_string()).or_default().push(r.0.clone());
-            g.0.append_child(&r.0).ok();
-        };
-        for (id, x, y, w, hh) in left {
-            add(id, x, y, w, hh);
+        // palm: wide at the knuckles, a little narrower toward the wrist
+        let palm_d = "M68 102Q66 86 80 84Q130 77 176 82Q190 83 190 97L188 116Q186 134 177 148L171 160L89 160L81 147Q70 130 68 112Z";
+        for side in ["l", "r"] {
+            let g = svg("g").cls("hand");
+            let g = if side == "r" { g.attr("transform", "translate(520 0) scale(-1 1)") } else { g };
+            let outline = svg("g").cls("hand-ol");
+            let fill = svg("g");
+            for (f, x, y, len, wb, wt, ang) in PARTS {
+                let id = if f == "th" { "th".to_string() } else { format!("{side}{f}") };
+                let zone = if f == "th" { "thumb".to_string() } else { finger(&id).zone.to_string() };
+                let d = finger_d(len, wb, wt);
+                let tf = format!("translate({x} {y}) rotate({ang})");
+                let o = svg("path").attr("d", &d).attr("transform", &tf).cls("ol").attr("data-zone", &zone);
+                let p = svg("path").attr("d", &d).attr("transform", &tf).cls(if f == "th" { "fing thumb" } else { "fing" }).attr("data-zone", &zone).attr("data-f", &id);
+                let v = fingers.entry(id).or_default();
+                v.push(o.0.clone());
+                v.push(p.0.clone());
+                outline.0.append_child(&o.0).ok();
+                fill.0.append_child(&p.0).ok();
+            }
+            outline.0.append_child(&svg("path").attr("d", palm_d).cls("ol").0).ok();
+            // the palm fill goes over the finger bases, so each finger starts at the knuckle line
+            fill.0.append_child(&svg("path").attr("d", palm_d).cls("palm").0).ok();
+            root.0.append_child(&g.child(outline).child(fill).0).ok();
         }
-        for (id, x, y, w, hh) in left {
-            add(mirror(id), 520.0 - x - w, y, w, hh);
-        }
-        // thumbs come out of the inner side of each palm; the palm covers their base
-        let tl = svg("rect").attr("x", "168").attr("y", "72").attr("width", "26").attr("height", "64").attr("rx", "13").cls("fing thumb").attr("data-zone", "thumb").attr("transform", "rotate(38 181 130)");
-        let tr = svg("rect").attr("x", "326").attr("y", "72").attr("width", "26").attr("height", "64").attr("rx", "13").cls("fing thumb").attr("data-zone", "thumb").attr("transform", "rotate(-38 339 130)");
-        fingers.insert("th".into(), vec![tl.0.clone(), tr.0.clone()]);
-        let g = g
-            .child(tl)
-            .child(tr)
-            .child(svg("rect").attr("x", "62").attr("y", "84").attr("width", "125").attr("height", "62").attr("rx", "28").cls("palm"))
-            .child(svg("rect").attr("x", "333").attr("y", "84").attr("width", "125").attr("height", "62").attr("rx", "28").cls("palm"));
-        let root = root.child(g);
         Rc::new(Hands { el: root, fingers, on: RefCell::new(vec![]) })
     }
     pub fn set(&self, ids: &[&str]) {
