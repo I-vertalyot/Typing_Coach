@@ -184,6 +184,7 @@ pub fn refresh_update_panel() {
             ""
         };
         add(h("p").cls("update-msg").attr("role", "status").txt(&format!("{where_}The new version is open in Finder (and saved in Downloads). Quit Typing Coach, drag the new Typing Coach onto the Applications folder, and choose Replace. Your progress stays.")));
+        add(h("div").cls("cta-row").child(check_btn));
         return;
     }
     if let Some(err) = status.strip_prefix("error:") {
