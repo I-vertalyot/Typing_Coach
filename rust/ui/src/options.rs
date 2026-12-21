@@ -81,7 +81,6 @@ pub fn render_options(view: &Element) {
         .child(radio("onerr", "continue", "Continue, and I fix mistakes with Backspace", &s.on_error, |v| set_setting(|s| s.on_error = v)))
         .child(h("p").cls("opt-q").txt("Show"))
         .child(check("showKb", "On-screen keyboard", s.show_kb, |s, v| s.show_kb = v))
-        .child(check("showHands", "Hands with the finger to use", s.show_hands, |s, v| s.show_hands = v))
         .child(check("showToday", "Stopwatch: how long I typed today (top bar)", s.show_today, |s, v| s.show_today = v))
         .child(h("p").cls("opt-q").txt("Theme"))
         .child(radios("theme", &[("auto", "Match system"), ("light", "Light (peach)"), ("dark", "Dark (green)")], &s.theme, |s, v| s.theme = v))

@@ -1,9 +1,9 @@
-//! The typing screen: one moving line (or a box), cursor, live stats, keyboard and hands, result.
+//! The typing screen: one moving line (or a box), cursor, live stats, keyboard, result.
 
 use crate::app::{self, with};
 use crate::audio;
 use crate::dom::*;
-use crate::widgets::{finger_chip, Hands, Keyboard};
+use crate::widgets::{finger_chip, Keyboard};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -298,17 +298,16 @@ fn build(view: &Element, sess: Rc<Sess>) {
         h("button").cls("btn ghost small touch-btn").attr("type", "button").child(icon("keyboard")).txt("Tap to type").click(move || focus(&s))
     };
     let kb = settings.show_kb.then(|| Keyboard::new(&layout, None));
-    let hands = settings.show_hands.then(Hands::new);
     let layout_note = h("p").cls("small muted layout-note").txt(&format!("Keyboard: {} · ", layout.name)).child(h("a").attr("href", "#options").txt("change"));
     let result = h("div").cls("result").hidden(true).attr("aria-live", "polite");
-    let kb_area = h("div").cls(if kb.is_some() { "kb-area" } else { "kb-area no-kb" }).opt(kb.as_ref().map(|k| k.el.clone())).opt(hands.as_ref().map(|x| x.el.clone())).child(layout_note);
+    let kb_area = h("div").cls(if kb.is_some() { "kb-area" } else { "kb-area no-kb" }).opt(kb.as_ref().map(|k| k.el.clone())).child(layout_note);
     let tw = h("div").cls("wrap typing").child(head).child(note_row).child(banner.clone()).child(bx.clone()).child(h("div").cls("hint-row").child(hint.clone()).child(caps.clone()).child(touch.clone())).child(result.clone()).child(kb_area).child(sink.clone());
     view.append_child(&tw.0).ok();
 
     let layout = Rc::new(layout);
     // ── painting ──
     let paint_cursor: Rc<dyn Fn()> = {
-        let (run, spans, kb, hands, hint, layout, inner, text_el) = (run.clone(), spans.clone(), kb.clone(), hands.clone(), hint.0.clone(), layout.clone(), inner.0.clone(), text_el.0.clone());
+        let (run, spans, kb, hint, layout, inner, text_el) = (run.clone(), spans.clone(), kb.clone(), hint.0.clone(), layout.clone(), inner.0.clone(), text_el.0.clone());
         Rc::new(move || {
             let r = run.borrow();
             for s in spans.iter() {
@@ -321,16 +320,6 @@ fn build(view: &Element, sess: Rc<Sess>) {
             let target = ch.and_then(|c| layout.key_for(c));
             if let Some(k) = &kb {
                 k.highlight(target);
-            }
-            if let Some(hd) = &hands {
-                let mut ids = vec![];
-                if let Some(t) = target {
-                    ids.push(t.finger);
-                    if let Some(sf) = t.shift_finger {
-                        ids.push(sf);
-                    }
-                }
-                hd.set(&ids);
             }
             clear(&hint);
             if let Some(ch) = ch {
@@ -446,8 +435,8 @@ fn build(view: &Element, sess: Rc<Sess>) {
     };
     let result_keys: Rc<RefCell<Option<(Rc<dyn Fn()>, Rc<dyn Fn()>)>>> = Rc::new(RefCell::new(None));
     {
-        let (run, spans, kb, hands, hint, sess, result, bx, tw, correct_count, update_stats, restart, result_keys) =
-            (run.clone(), spans.clone(), kb.clone(), hands.clone(), hint.0.clone(), sess.clone(), result.0.clone(), bx.0.clone(), tw.0.clone(), correct_count.clone(), update_stats.clone(), restart.clone(), result_keys.clone());
+        let (run, spans, kb, hint, sess, result, bx, tw, correct_count, update_stats, restart, result_keys) =
+            (run.clone(), spans.clone(), kb.clone(), hint.0.clone(), sess.clone(), result.0.clone(), bx.0.clone(), tw.0.clone(), correct_count.clone(), update_stats.clone(), restart.clone(), result_keys.clone());
         *finish.borrow_mut() = Some(Rc::new(move |time_up: bool| {
             let st = {
                 let mut r = run.borrow_mut();
@@ -472,9 +461,6 @@ fn build(view: &Element, sess: Rc<Sess>) {
             }
             if let Some(k) = &kb {
                 k.highlight(None);
-            }
-            if let Some(hd) = &hands {
-                hd.set(&[]);
             }
             clear(&hint);
             let (ms, pos) = st;

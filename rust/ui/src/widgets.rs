@@ -1,4 +1,4 @@
-//! On-screen keyboard, hands, charts and the small pop-up menu button.
+//! On-screen keyboard, charts and the small pop-up menu button.
 
 use crate::dom::*;
 use std::cell::RefCell;
@@ -185,47 +185,6 @@ impl Keyboard {
                     if !t.is_empty() {
                         let _ = e.set_attribute("title", &t);
                     }
-                }
-            }
-        }
-    }
-}
-
-// ───────────── Hands ─────────────
-
-pub struct Hands {
-    pub el: El,
-    fingers: BTreeMap<String, Vec<Element>>,
-    on: RefCell<Vec<Element>>,
-}
-
-impl Hands {
-    /// Two hands seen from above (backs of the hands), drawn from a photo of real hands.
-    /// Each finger is its own area, so the finger for the next key can light up in its color.
-    pub fn new() -> Rc<Hands> {
-        let root = svg("svg").attr("viewBox", "0 0 440 262").cls("hands").attr("role", "img").attr("aria-label", "Hands: the colored finger presses the next key");
-        root.0.set_inner_html(crate::hands_art::HANDS_SVG);
-        let mut fingers: BTreeMap<String, Vec<Element>> = BTreeMap::new();
-        if let Ok(list) = root.0.query_selector_all("[data-f]") {
-            for k in 0..list.length() {
-                if let Some(e) = list.item(k).and_then(|n| n.dyn_into::<Element>().ok()) {
-                    if let Some(id) = e.get_attribute("data-f") {
-                        fingers.entry(id).or_default().push(e);
-                    }
-                }
-            }
-        }
-        Rc::new(Hands { el: root, fingers, on: RefCell::new(vec![]) })
-    }
-    pub fn set(&self, ids: &[&str]) {
-        for e in self.on.borrow_mut().drain(..) {
-            remove_class(&e, "on");
-        }
-        for id in ids {
-            if let Some(v) = self.fingers.get(*id) {
-                for e in v {
-                    add_class(e, "on");
-                    self.on.borrow_mut().push(e.clone());
                 }
             }
         }
