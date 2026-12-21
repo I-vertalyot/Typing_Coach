@@ -114,6 +114,7 @@ pub fn render_options(view: &Element) {
         .child(typing)
         .child(goals)
         .child(group("iCloud sync").id("sync-panel"))
+        .child(group("Updates").id("update-panel"))
         .child(
             group("Your data")
                 .child(h("p").cls("small muted").txt("Make a backup copy, or move your progress by hand. A backup from the web version of Typing Coach works here too."))
@@ -127,9 +128,90 @@ pub fn render_options(view: &Element) {
         );
     let _ = view.append_child(&wrap.0);
     refresh_sync_panel();
+    refresh_update_panel();
 }
 
 /// The iCloud sync group in Options.
+fn fmt_date(iso: &str) -> String {
+    if iso.is_empty() {
+        return String::new();
+    }
+    let d = js_sys::Date::new(&iso.into());
+    if d.get_time().is_nan() {
+        return String::new();
+    }
+    let opts = js_sys::Object::new();
+    for (k, v) in [("day", "numeric"), ("month", "long"), ("year", "numeric"), ("hour", "numeric"), ("minute", "2-digit")] {
+        let _ = js_sys::Reflect::set(&opts, &k.into(), &v.into());
+    }
+    d.to_locale_string("en-GB", &opts).as_string().unwrap_or_default()
+}
+
+/// The "Updates" group in Options: this version, the check button, and the update when there is one.
+pub fn refresh_update_panel() {
+    let Some(p) = by_id("update-panel") else { return };
+    while p.children().length() > 1 {
+        if let Some(c) = p.last_element_child() {
+            c.remove();
+        }
+    }
+    let add = |e: El| {
+        let _ = p.append_child(&e.0);
+    };
+    if !platform::is_app() {
+        add(h("p").cls("small muted").txt("Updates are for the Typing Coach app for Mac. A web page always opens in its newest version."));
+        return;
+    }
+    let status = platform::update_status();
+    let info = platform::update_info();
+    let this = info.clone().unwrap_or_default();
+    let mut line = format!("This version: {}", if this.version.is_empty() { "2.0.0".into() } else { this.version.clone() });
+    if !this.built.is_empty() {
+        line.push_str(&format!(", built {}", fmt_date(&this.built)));
+    }
+    add(h("p").txt(&line));
+    let check_btn = h("button").cls("btn").attr("type", "button").id("update-check").disabled(status == "checking" || status == "installing").txt(if status == "checking" { "Checking…" } else { "Check for updates" }).click(platform::check_update);
+    if status == "installing" {
+        add(h("p").cls("update-msg").attr("role", "status").txt("Downloading the new version… Typing Coach will close and open again by itself. Your progress is saved."));
+        return;
+    }
+    if let Some(why) = status.strip_prefix("manual:") {
+        let where_ = if why == "not-installed" {
+            "Typing Coach isn’t in your Applications folder, so it can’t replace itself. "
+        } else if why == "no-permission" {
+            "Typing Coach isn’t allowed to replace itself in this folder. "
+        } else {
+            ""
+        };
+        add(h("p").cls("update-msg").attr("role", "status").txt(&format!("{where_}The new version is open in Finder (and saved in Downloads). Quit Typing Coach, drag the new Typing Coach onto the Applications folder, and choose Replace. Your progress stays.")));
+        return;
+    }
+    if let Some(err) = status.strip_prefix("error:") {
+        add(h("p").cls("update-msg bad").attr("role", "alert").txt(err));
+    }
+    match &info {
+        None => add(h("p").cls("small muted").txt("Typing Coach can look on GitHub for a newer version and install it for you.")),
+        Some(u) if !u.error.is_empty() => add(h("p").cls("update-msg bad").attr("role", "alert").txt(&u.error)),
+        Some(u) if u.current.is_empty() => add(h("p").cls("small muted").txt("This copy was built by hand, so it can’t compare itself with the versions on GitHub.")),
+        Some(u) if u.newer => {
+            let when = fmt_date(&u.published);
+            add(h("p").cls("update-msg good").attr("role", "status").txt(&if when.is_empty() { "A new version is ready.".to_string() } else { format!("A new version is ready (built {when}).") }));
+            add(h("div").cls("cta-row").child(h("button").cls("btn primary").attr("type", "button").id("update-install").child(icon("download")).child(h("span").txt("Update and restart")).click(platform::install_update)).child(check_btn));
+            add(h("p").cls("small muted").txt("Typing Coach downloads the new version, replaces itself, and opens again. Your progress is saved first."));
+            add_auto(&p);
+            return;
+        }
+        Some(_) => add(h("p").cls("update-msg").attr("role", "status").txt("You have the newest version.")),
+    }
+    add(h("div").cls("cta-row").child(check_btn));
+    add_auto(&p);
+}
+
+fn add_auto(p: &web_sys::Element) {
+    let on = with(|a| a.state.settings.check_updates);
+    let _ = p.append_child(&check("checkUpdates", "Check for updates when the app opens", on, |s, v| s.check_updates = v).0);
+}
+
 pub fn refresh_sync_panel() {
     let Some(p) = by_id("sync-panel") else { return };
     // keep the legend, rebuild the rest

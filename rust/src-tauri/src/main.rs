@@ -161,6 +161,150 @@ fn sync_now(app: tauri::AppHandle, shared: tauri::State<'_, Shared>) -> SyncInfo
     inf
 }
 
+// ───────────── Updates ─────────────
+// Every build of the Mac app is published on GitHub as the release "mac-latest". The app knows the
+// commit it was built from (GITHUB_SHA, set by GitHub Actions) and compares it with the release.
+
+const RELEASE_API: &str = "https://api.github.com/repos/I-vertalyot/Typing_Coach/releases/tags/mac-latest";
+const DOWNLOAD_PREFIX: &str = "https://github.com/I-vertalyot/Typing_Coach/releases/download/";
+
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo {
+    version: String,
+    /// Commit this app was built from; empty for a build made by hand.
+    current: String,
+    built: String,
+    latest: String,
+    published: String,
+    url: String,
+    newer: bool,
+    error: String,
+}
+
+fn run(cmd: &str, args: &[&str]) -> Result<String, String> {
+    let out = std::process::Command::new(cmd).args(args).output().map_err(|e| format!("{cmd}: {e}"))?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+fn check_update_blocking() -> UpdateInfo {
+    let mut u = UpdateInfo {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        current: option_env!("GITHUB_SHA").unwrap_or("").to_string(),
+        built: option_env!("TT_BUILT").unwrap_or("").to_string(),
+        ..Default::default()
+    };
+    let body = match run("curl", &["-fsSL", "--max-time", "20", "-H", "Accept: application/vnd.github+json", "-H", "User-Agent: TypingCoach", RELEASE_API]) {
+        Ok(b) => b,
+        Err(_) => {
+            u.error = "Can’t reach GitHub. Check your internet connection and try again.".into();
+            return u;
+        }
+    };
+    let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    u.latest = v["target_commitish"].as_str().unwrap_or("").to_string();
+    u.published = v["published_at"].as_str().unwrap_or("").to_string();
+    u.url = v["assets"]
+        .as_array()
+        .and_then(|a| a.iter().find(|x| x["name"].as_str().is_some_and(|n| n.ends_with(".dmg"))))
+        .and_then(|x| x["browser_download_url"].as_str())
+        .unwrap_or("")
+        .to_string();
+    if u.latest.is_empty() || u.url.is_empty() {
+        u.error = "No download found on GitHub right now. Try again later.".into();
+        return u;
+    }
+    u.newer = !u.current.is_empty() && u.current != u.latest;
+    u
+}
+
+#[tauri::command]
+async fn check_update() -> UpdateInfo {
+    tauri::async_runtime::spawn_blocking(check_update_blocking).await.unwrap_or_default()
+}
+
+/// The running app's bundle, e.g. /Applications/Typing Coach.app
+fn app_bundle() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let b = exe.parent()?.parent()?.parent()?.to_path_buf();
+    (b.extension().is_some_and(|e| e == "app")).then_some(b)
+}
+
+/// Download the update, put it in place of this app, and start it. Returns "restart" when the new
+/// version is in place, or "manual" when the download was opened in Finder for the user to install.
+fn install_update_blocking(url: &str) -> Result<String, String> {
+    if !url.starts_with(DOWNLOAD_PREFIX) {
+        return Err("This download is not from Typing Coach’s GitHub page.".into());
+    }
+    let tmp = std::env::temp_dir().join(format!("typing-coach-update-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    let dmg = tmp.join("Typing-Coach.dmg");
+    run("curl", &["-fL", "--retry", "2", "--max-time", "600", "-o", &dmg.to_string_lossy(), url]).map_err(|_| "The download didn’t finish. Check your internet connection and try again.".to_string())?;
+    let manual = |why: &str| -> Result<String, String> {
+        // keep a copy in Downloads and open it in Finder
+        let home = std::env::var("HOME").unwrap_or_default();
+        let keep = PathBuf::from(home).join("Downloads/Typing-Coach.dmg");
+        let target = if std::fs::copy(&dmg, &keep).is_ok() { keep } else { dmg.clone() };
+        let _ = run("open", &[&target.to_string_lossy()]);
+        Ok(format!("manual:{why}"))
+    };
+    let Some(bundle) = app_bundle() else { return manual("not-bundle") };
+    let parent = bundle.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    let bs = bundle.to_string_lossy().to_string();
+    if bs.contains("/AppTranslocation/") || bs.starts_with("/Volumes/") {
+        return manual("not-installed");
+    }
+    // can we write next to the app?
+    let probe = parent.join(".typing-coach-write-test");
+    if std::fs::write(&probe, b"").is_err() {
+        return manual("no-permission");
+    }
+    let _ = std::fs::remove_file(&probe);
+    let mnt = tmp.join("mnt");
+    run("hdiutil", &["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", &mnt.to_string_lossy(), &dmg.to_string_lossy()]).map_err(|e| format!("Can’t open the download: {e}"))?;
+    let detach = || {
+        let _ = run("hdiutil", &["detach", "-force", &mnt.to_string_lossy()]);
+    };
+    let new_app = std::fs::read_dir(&mnt).ok().and_then(|d| d.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "app")));
+    let Some(new_app) = new_app else {
+        detach();
+        return Err("The download has no app in it.".into());
+    };
+    let staged = parent.join(".Typing Coach.app.new");
+    let old = parent.join(".Typing Coach.app.old");
+    let _ = std::fs::remove_dir_all(&staged);
+    let _ = std::fs::remove_dir_all(&old);
+    let copied = run("ditto", &[&new_app.to_string_lossy(), &staged.to_string_lossy()]);
+    detach();
+    copied.map_err(|e| format!("Can’t copy the new version: {e}"))?;
+    std::fs::rename(&bundle, &old).map_err(|e| format!("Can’t replace the app: {e}"))?;
+    if let Err(e) = std::fs::rename(&staged, &bundle) {
+        let _ = std::fs::rename(&old, &bundle);
+        return Err(format!("Can’t replace the app: {e}"));
+    }
+    let _ = std::fs::remove_dir_all(&old);
+    let _ = std::fs::remove_dir_all(&tmp);
+    Ok("restart".into())
+}
+
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle, url: String) -> Result<String, String> {
+    let r = tauri::async_runtime::spawn_blocking(move || install_update_blocking(&url)).await.map_err(|e| e.to_string())??;
+    if r == "restart" {
+        if let Some(bundle) = app_bundle() {
+            // start the new version a moment after this one has quit
+            let _ = std::process::Command::new("sh").arg("-c").arg("sleep 1; open \"$0\"").arg(&bundle).spawn();
+            app.exit(0);
+        }
+    }
+    Ok(r)
+}
+
 #[tauri::command]
 fn open_folder() {
     if let Some(dir) = folder() {
@@ -224,7 +368,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, set_icloud, sync_now, open_folder])
+        .invoke_handler(tauri::generate_handler![load, save, set_icloud, sync_now, open_folder, check_update, install_update])
         .run(tauri::generate_context!())
         .expect("Typing Coach could not start");
 }

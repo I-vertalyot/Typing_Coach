@@ -52,9 +52,13 @@ jobs:
           npm init -y >/dev/null && npm install --no-save playwright@1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node tests/e2e.js dist
+      - name: Screenshots of every page (printed in the log)
+        if: always()
+        run: node tests/shots.js dist
 
   mac:
     name: Mac app
+    if: github.ref == 'refs/heads/main'
     needs: [core, ui]
     runs-on: macos-latest
     defaults: { run: { working-directory: rust/src-tauri } }
@@ -71,7 +75,9 @@ jobs:
       - name: Make the app icons
         run: tauri icon icons/app-icon.png
       - name: Build (Apple silicon and Intel)
-        run: tauri build --target universal-apple-darwin --bundles app,dmg
+        run: |
+          export TT_BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          tauri build --target universal-apple-darwin --bundles app,dmg
       - name: Collect the DMG
         run: |
           mkdir -p ../../out

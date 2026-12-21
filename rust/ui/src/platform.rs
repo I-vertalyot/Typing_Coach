@@ -185,3 +185,75 @@ pub fn listen_remote() {
     let _ = listen.call2(&event, &"sync-status".into(), on_status.as_ref());
     on_status.forget();
 }
+
+// ───────────── Updates (Mac app) ─────────────
+
+/// What the Mac app found on GitHub.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UpdateInfo {
+    pub version: String,
+    /// Commit this app was built from (empty for a build made by hand).
+    pub current: String,
+    pub built: String,
+    pub latest: String,
+    pub published: String,
+    pub url: String,
+    pub newer: bool,
+    pub error: String,
+}
+
+thread_local! {
+    static UPDATE: RefCell<Option<UpdateInfo>> = const { RefCell::new(None) };
+    /// "", "checking", "installing", "manual:<why>" or "error:<message>"
+    static UPD_STATUS: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+pub fn update_info() -> Option<UpdateInfo> {
+    UPDATE.with(|u| u.borrow().clone())
+}
+pub fn update_status() -> String {
+    UPD_STATUS.with(|s| s.borrow().clone())
+}
+fn set_update_status(s: &str) {
+    UPD_STATUS.with(|x| *x.borrow_mut() = s.to_string());
+    crate::app::update_changed();
+}
+
+/// Ask GitHub (through the Mac app) whether a newer build exists.
+pub fn check_update() {
+    if !is_app() || update_status() == "checking" || update_status() == "installing" {
+        return;
+    }
+    set_update_status("checking");
+    wasm_bindgen_futures::spawn_local(async move {
+        let info = match invoke("check_update", JsValue::UNDEFINED).await {
+            Ok(v) => serde_json::from_value::<UpdateInfo>(serde_wasm(&v)).unwrap_or_default(),
+            Err(_) => UpdateInfo { error: "Can’t check for updates right now.".into(), ..Default::default() },
+        };
+        UPDATE.with(|u| *u.borrow_mut() = Some(info));
+        set_update_status("");
+    });
+}
+
+/// Save now, then download the update and restart into it.
+pub fn install_update() {
+    let Some(info) = update_info() else { return };
+    if !info.newer || update_status() == "installing" {
+        return;
+    }
+    set_update_status("installing");
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Some(json) = PENDING.with(|p| p.borrow_mut().take()) {
+            let _ = invoke("save", args(&[("json", json.into())])).await;
+        }
+        match invoke("install_update", args(&[("url", info.url.clone().into())])).await {
+            Ok(v) => {
+                let r = v.as_string().unwrap_or_default();
+                // "restart": the app quits and the new version opens
+                set_update_status(if r.starts_with("manual") { &r } else { "installing" });
+            }
+            Err(e) => set_update_status(&format!("error:{}", e.as_string().unwrap_or_else(|| "The update didn’t install.".into()))),
+        }
+    });
+}

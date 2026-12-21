@@ -27,8 +27,9 @@ async function main() {
   const srv = await serve();
   const URL = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch();
-  const newPage = async () => {
+  const newPage = async (init) => {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    if (init) await ctx.addInitScript(init);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     const page = await ctx.newPage();
     lastPage = page;
@@ -209,6 +210,57 @@ async function main() {
     await go(page, '#practice'); await page.waitForSelector('.my-texts');
     ok((await page.textContent('.my-texts')).includes('Web text'), 'restored text listed');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('7. Updates (with a stand-in for the Mac app)');
+  {
+    // a fake Tauri bridge: records every command, answers like the Mac app does
+    const fake = () => {
+      window.__calls = [];
+      const answers = {
+        load: { state: '', device: 'mac1', sync: { app: true, enabled: true, available: true, folder: '~/iCloud/Typing Coach', devices: 0, lastSync: 0, error: '' } },
+        save: { app: true, enabled: true, available: true, folder: '', devices: 0, lastSync: Date.now(), error: '' },
+        check_update: { version: '2.0.0', current: 'aaa111', built: '2026-12-20T10:00:00Z', latest: 'bbb222', published: '2026-12-21T09:30:00Z', url: 'https://github.com/I-vertalyot/Typing_Coach/releases/download/mac-latest/Typing-Coach.dmg', newer: true, error: '' },
+        install_update: 'manual:not-installed',
+      };
+      window.__TAURI__ = {
+        core: { invoke: async (cmd, args) => { window.__calls.push([cmd, args || null]); return answers[cmd] ?? null; } },
+        event: { listen: async () => () => {} },
+      };
+    };
+    const { ctx, page } = await newPage(fake);
+    ok(!(await page.$('.update-chip')), 'no update button before the check');
+    await page.waitForSelector('.update-chip', { timeout: 8000 });
+    ok(true, 'the app checks for updates by itself after it opens');
+    await page.click('.update-chip'); await page.waitForSelector('#update-panel');
+    ok((await page.textContent('#update-panel')).includes('A new version is ready'), 'Options: a new version is ready');
+    ok((await page.textContent('#update-panel')).includes('This version: 2.0.0'), 'shows this version');
+    ok(await page.isChecked('#opt-checkUpdates'), 'automatic check is on by default');
+    // make a change so a save is waiting, then install
+    await page.click('label[for="opt-theme-dark"]');
+    await page.click('#update-install');
+    await page.waitForSelector('#update-panel :text("drag the new Typing Coach")');
+    const calls = await page.evaluate(() => window.__calls.map(c => c[0]));
+    const iSave = calls.lastIndexOf('save'), iInst = calls.indexOf('install_update');
+    ok(iInst > 0 && iSave >= 0 && iSave < iInst, 'progress is saved before the update installs');
+    ok((await page.evaluate(() => window.__calls.find(c => c[0] === 'install_update')[1].url)).endsWith('Typing-Coach.dmg'), 'installs the DMG from GitHub');
+    ok((await page.textContent('#update-panel')).includes('isn’t in your Applications folder'), 'explains why it has to be installed by hand');
+    // turning off the automatic check
+    await page.click('label[for="opt-checkUpdates"]');
+    ok(!(await page.isChecked('#opt-checkUpdates')), 'automatic check can be turned off');
+    // up to date
+    await page.evaluate(() => { const inv = window.__TAURI__.core.invoke; window.__TAURI__.core.invoke = async (cmd, a) => cmd === 'check_update' ? { version: '2.0.0', current: 'bbb222', built: '', latest: 'bbb222', published: '', url: 'x', newer: false, error: '' } : inv(cmd, a); });
+    await page.click('#update-check');
+    await page.waitForSelector('#update-panel :text("You have the newest version")');
+    ok(!(await page.$('.update-chip')), 'no update button when up to date');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await newPage();
+    await page.evaluate(() => { location.hash = '#options'; }); await page.waitForSelector('#update-panel');
+    ok((await page.textContent('#update-panel')).includes('Updates are for the Typing Coach app for Mac'), 'in a browser: updates explained, no button');
     await ctx.close();
   }
 

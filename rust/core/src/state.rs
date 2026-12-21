@@ -26,6 +26,8 @@ pub struct Settings {
     pub theme: String,
     pub metronome: f64,
     pub show_today: bool,
+    /// Look for a newer build when the Mac app opens.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -48,6 +50,7 @@ impl Default for Settings {
             theme: "auto".into(),
             metronome: 0.0,
             show_today: true,
+            check_updates: true,
         }
     }
 }

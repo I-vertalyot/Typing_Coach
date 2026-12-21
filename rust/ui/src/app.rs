@@ -180,11 +180,13 @@ fn render_shell() {
                     .cls("sync-wrap")
                     .child(h("button").cls("sync").id("sync-btn").attr("type", "button").attr("aria-expanded", "false").attr("aria-controls", "sync-pop").click(toggle_sync_pop))
                     .child(h("div").cls("sync-pop").id("sync-pop").hidden(true)),
-            ),
+            )
+            .child(h("div").cls("update-wrap").id("update-wrap")),
     );
     let _ = app.append_child(&header.0);
     let _ = app.append_child(&h("main").id("view").cls("view").attr("tabindex", "-1").0);
     render_sync_chip();
+    render_update_chip();
     render_timer_chip();
     render_today_chip();
     set_interval(1000, render_today_chip);
@@ -248,6 +250,30 @@ fn set_active_nav(id: &str) {
             }
         }
     }
+}
+
+/// A small button in the top bar when a newer version of the Mac app is ready.
+pub fn render_update_chip() {
+    let Some(w) = by_id("update-wrap") else { return };
+    clear(&w);
+    let ready = platform::update_info().is_some_and(|u| u.newer);
+    if ready {
+        let b = h("button").cls("update-chip").attr("type", "button").attr("title", "A new version of Typing Coach is ready").child(icon("download")).child(h("span").txt("Update")).click(|| {
+            go("#options");
+            crate::dom::set_timeout(60, || {
+                if let Some(p) = by_id("update-panel") {
+                    crate::dom::scroll_into_view_center(&p);
+                }
+            });
+        });
+        let _ = w.append_child(&b.0);
+    }
+}
+
+/// Called when an update check or install changes something.
+pub fn update_changed() {
+    render_update_chip();
+    crate::options::refresh_update_panel();
 }
 
 pub fn render_sync_chip() {
@@ -539,6 +565,10 @@ pub fn start() {
         platform::listen_remote();
         render();
         let _ = js_sys::Reflect::set(&window(), &"__ttReady".into(), &true.into());
+        // look for a newer version a few seconds after the Mac app opens
+        if platform::is_app() && with(|a| a.state.settings.check_updates) {
+            crate::dom::set_timeout(4000, platform::check_update);
+        }
     });
 }
 
