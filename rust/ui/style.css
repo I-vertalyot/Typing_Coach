@@ -282,14 +282,16 @@ label { font-weight: 600; font-size: 14px; }
 .key.heat[style*="--heat: 0%"] { background: var(--key); }
 .kb-area { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
 .kb-area .kb { max-width: 780px; }
-.hands { width: 100%; max-width: 290px; height: auto; }
-.hands { --skin: color-mix(in oklab, var(--ink) 13%, var(--sheet)); --hand-line: color-mix(in oklab, var(--ink) 38%, var(--sheet)); }
-.hands .ol { fill: var(--hand-line); stroke: var(--hand-line); stroke-width: 3; stroke-linejoin: round; transition: fill .1s, stroke .1s; }
-.hands .ol.on { fill: color-mix(in oklab, var(--zc) 65%, #000); stroke: color-mix(in oklab, var(--zc) 65%, #000); }
-.hands .fing { fill: var(--skin); transition: fill .1s; }
-.hands .fing.on { fill: var(--zc); }
-.hands .palm { fill: var(--skin); }
-.hands .crease { fill: none; stroke: var(--hand-line); stroke-width: 1; opacity: .45; stroke-linecap: round; }
+.hands { width: 100%; max-width: 300px; height: auto; --skin-1: #e9c3a3; --skin-line: #a87556; }
+.force-dark .hands { --skin-1: #c79b7b; --skin-line: #6e4a35; }
+@media (prefers-color-scheme: dark) { :root:not(.force-light) .hands { --skin-1: #c79b7b; --skin-line: #6e4a35; } }
+.hands .skin { fill: var(--skin-1); }
+.hands .fing { fill: transparent; transition: fill .1s; }
+.hands .fing.on { fill: var(--zc); opacity: .9; }
+.hands .shade { fill: #000; }
+.hands .crease { fill: none; stroke: var(--skin-line); stroke-width: .9; opacity: .45; stroke-linecap: round; }
+.hands .nails ellipse { fill: #fff; opacity: .35; stroke: var(--skin-line); stroke-width: .7; stroke-opacity: .5; }
+.hands .edge { fill: none; stroke: var(--skin-line); stroke-width: 1.3; }
 
 /* ── Typing ── */
 .typing { max-width: 960px; padding-bottom: 60px; }

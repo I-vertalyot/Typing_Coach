@@ -4,6 +4,7 @@
 mod app;
 mod audio;
 mod dom;
+mod hands_art;
 mod keys;
 mod learn;
 mod options;
