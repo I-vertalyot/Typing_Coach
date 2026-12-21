@@ -204,27 +204,29 @@ impl Hands {
     /// out of the inner side of the palm. Each part is drawn twice: a slightly thicker outline layer
     /// underneath and a fill layer on top, so the whole hand reads as one shape with one outline.
     pub fn new() -> Rc<Hands> {
-        let root = svg("svg").attr("viewBox", "0 0 520 150").cls("hands").attr("role", "img").attr("aria-label", "Hands: the colored finger presses the next key");
+        let root = svg("svg").attr("viewBox", "40 0 440 214").cls("hands").attr("role", "img").attr("aria-label", "Hands: the colored finger presses the next key");
         let mut fingers: BTreeMap<String, Vec<Element>> = BTreeMap::new();
         // left hand: (id, base x, base y, length, width at base, width at tip, angle in degrees)
+        // left hand, after a photo of real hands: long slim fingers, a gentle spread, the thumb low on the side
         const PARTS: [(&str, f64, f64, f64, f64, f64, f64); 5] = [
-            ("p", 79.0, 100.0, 50.0, 21.0, 17.0, -12.0),
-            ("r", 105.0, 92.0, 68.0, 23.0, 18.5, -4.0),
-            ("m", 133.0, 90.0, 78.0, 24.0, 19.5, 0.0),
-            ("i", 161.0, 92.0, 70.0, 24.0, 19.5, 6.0),
-            ("th", 174.0, 128.0, 56.0, 28.0, 21.0, 44.0),
+            ("p", 101.0, 114.0, 58.0, 15.0, 12.0, -14.0),
+            ("r", 119.0, 105.0, 76.0, 17.0, 13.5, -5.0),
+            ("m", 137.0, 102.0, 82.0, 18.0, 14.0, 1.0),
+            ("i", 156.0, 105.0, 74.0, 18.0, 14.0, 8.0),
+            ("th", 161.0, 154.0, 60.0, 23.0, 15.5, 42.0),
         ];
         let finger_d = |len: f64, wb: f64, wt: f64| {
             let (b, t, r) = (wb / 2.0, wt / 2.0, wt / 2.0);
             format!("M{} 0L{} {}A{r} {r} 0 0 1 {} {}L{} 0Z", -b, -t, -(len - r), t, -(len - r), b)
         };
-        // palm: wide at the knuckles, a little narrower toward the wrist
-        let palm_d = "M68 102Q66 86 80 84Q130 77 176 82Q190 83 190 97L188 116Q186 134 177 148L171 160L89 160L81 147Q70 130 68 112Z";
+        // back of the hand with the pad at the base of the thumb, then the wrist
+        let palm_d = "M92 114Q90 99 104 98Q132 93 160 97Q171 99 172 112Q174 126 176 136Q177 150 166 164Q160 172 156 180L157 214L103 214L105 178L103 163Q92 144 91 126Z";
         for side in ["l", "r"] {
             let g = svg("g").cls("hand");
             let g = if side == "r" { g.attr("transform", "translate(520 0) scale(-1 1)") } else { g };
             let outline = svg("g").cls("hand-ol");
             let fill = svg("g");
+            let mut creases = vec![];
             for (f, x, y, len, wb, wt, ang) in PARTS {
                 let id = if f == "th" { "th".to_string() } else { format!("{side}{f}") };
                 let zone = if f == "th" { "thumb".to_string() } else { finger(&id).zone.to_string() };
@@ -237,10 +239,20 @@ impl Hands {
                 v.push(p.0.clone());
                 outline.0.append_child(&o.0).ok();
                 fill.0.append_child(&p.0).ok();
+                if f != "th" {
+                    let w = wb / 2.0 - 3.5;
+                    for k in [0.42, 0.72] {
+                        let yy = -len * k;
+                        creases.push(svg("path").attr("d", &format!("M{} {yy:.1}Q0 {:.1} {w} {yy:.1}", -w, yy + 1.8)).attr("transform", &tf).cls("crease").0);
+                    }
+                }
             }
             outline.0.append_child(&svg("path").attr("d", palm_d).cls("ol").0).ok();
             // the palm fill goes over the finger bases, so each finger starts at the knuckle line
             fill.0.append_child(&svg("path").attr("d", palm_d).cls("palm").0).ok();
+            for c in creases {
+                fill.0.append_child(&c).ok();
+            }
             root.0.append_child(&g.child(outline).child(fill).0).ok();
         }
         Rc::new(Hands { el: root, fingers, on: RefCell::new(vec![]) })

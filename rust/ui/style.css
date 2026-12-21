@@ -282,13 +282,14 @@ label { font-weight: 600; font-size: 14px; }
 .key.heat[style*="--heat: 0%"] { background: var(--key); }
 .kb-area { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
 .kb-area .kb { max-width: 780px; }
-.hands { width: 100%; max-width: 330px; height: auto; }
+.hands { width: 100%; max-width: 290px; height: auto; }
 .hands { --skin: color-mix(in oklab, var(--ink) 13%, var(--sheet)); --hand-line: color-mix(in oklab, var(--ink) 38%, var(--sheet)); }
 .hands .ol { fill: var(--hand-line); stroke: var(--hand-line); stroke-width: 3; stroke-linejoin: round; transition: fill .1s, stroke .1s; }
 .hands .ol.on { fill: color-mix(in oklab, var(--zc) 65%, #000); stroke: color-mix(in oklab, var(--zc) 65%, #000); }
 .hands .fing { fill: var(--skin); transition: fill .1s; }
 .hands .fing.on { fill: var(--zc); }
 .hands .palm { fill: var(--skin); }
+.hands .crease { fill: none; stroke: var(--hand-line); stroke-width: 1; opacity: .45; stroke-linecap: round; }
 
 /* ── Typing ── */
 .typing { max-width: 960px; padding-bottom: 60px; }
