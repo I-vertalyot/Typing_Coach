@@ -276,6 +276,47 @@ async function main() {
     await ctx.close();
   }
 
+  console.log('10. Options popup');
+  {
+    const { ctx, page } = await newPage();
+    ok(!(await page.$('.nav-link[data-nav="options"]')), 'Options is no longer a tab');
+    const gear = await page.$('#opt-btn');
+    const box = await gear.boundingBox();
+    ok(box && box.x > 1000 && box.y < 60, 'gear button in the top-right corner');
+    await page.click('#opt-btn'); await page.waitForSelector('.opt-pop .options');
+    const blur = await page.$eval('.opt-overlay', e => getComputedStyle(e).backdropFilter || getComputedStyle(e).webkitBackdropFilter);
+    ok(/blur/.test(blur), 'the page behind is blurred: ' + blur);
+    const pb = await page.$eval('.opt-pop', e => e.getBoundingClientRect().toJSON());
+    ok(pb.right > 1170 && pb.top < 30, 'the popup sits in the top-right corner');
+    ok(await page.isVisible('.drills'), 'the page stays behind the popup');
+    ok(await page.$eval('#opt-btn', e => e.getAttribute('aria-expanded')) === 'true', 'gear says it is open');
+    await page.keyboard.press('Escape');
+    ok(!(await page.$('.opt-overlay')), 'Esc closes it');
+    await page.click('#opt-btn'); await page.waitForSelector('.opt-pop');
+    await page.mouse.click(200, 500);
+    ok(!(await page.$('.opt-overlay')), 'a click on the blurred page closes it');
+    // a setting changed in the popup shows on the page after closing
+    ok(await page.isVisible('.drills'), 'practice page');
+    await page.click('#opt-btn'); await page.waitForSelector('.opt-pop');
+    await page.click('#opt-close');
+    ok(!(await page.$('.opt-overlay')), 'the × button closes it');
+    // during an exercise: keys do not reach the exercise while Options is open
+    await page.click('.drill:has-text("Common English words") button:has-text("Start")'); await page.waitForSelector('.tt-inner');
+    const first = (await chars(page))[0];
+    await page.click('#opt-btn'); await page.waitForSelector('.opt-pop');
+    await page.keyboard.type(first);
+    ok(!(await page.$('.ch.done')), 'typing while Options is open does not type in the exercise');
+    await page.keyboard.press('Escape');
+    await page.keyboard.type(first);
+    ok(await page.$('.ch.done'), 'after closing, typing works again');
+    // old #options links open the popup over the current page
+    await go(page, '#progress'); await page.waitForSelector('.progress');
+    await go(page, '#options'); await page.waitForSelector('.opt-pop');
+    ok(await page.isVisible('.progress') && (await page.evaluate(() => location.hash)) === '#progress', '#options opens the popup over the page you were on');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
   console.log('7. Updates (with a stand-in for the Mac app)');
   {
     // a fake Tauri bridge: records every command, answers like the Mac app does

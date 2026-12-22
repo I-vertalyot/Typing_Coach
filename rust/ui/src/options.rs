@@ -59,6 +59,93 @@ fn group(title: &str) -> El {
     h("fieldset").cls("panel opt").child(h("legend").txt(title))
 }
 
+// ───────────── The Options popup ─────────────
+// Options opens over the page you are on, in the top-right corner, and the page behind is blurred.
+
+thread_local! {
+    /// Settings when Options opened: if they changed, the page behind is drawn again on close.
+    static OPENED_WITH: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+fn settings_json() -> String {
+    with(|a| serde_json::to_string(&a.state.settings).unwrap_or_default()) + &platform::zoom().to_string()
+}
+
+pub fn options_open() -> bool {
+    by_id("opt-overlay").is_some()
+}
+
+pub fn toggle_options() {
+    if options_open() {
+        close_options();
+    } else {
+        open_options();
+    }
+}
+
+pub fn open_options() {
+    if options_open() {
+        return;
+    }
+    let body = h("div").cls("opt-body").id("opt-body");
+    let pop = h("div")
+        .cls("opt-pop")
+        .attr("role", "dialog")
+        .attr("aria-modal", "true")
+        .attr("aria-labelledby", "opt-title")
+        .child(
+            h("div")
+                .cls("opt-pop-head")
+                .child(h("h2").id("opt-title").txt("Options"))
+                .child(h("button").cls("opt-close").id("opt-close").attr("type", "button").attr("aria-label", "Close Options").attr("title", "Close (Esc)").child(icon("close")).click(close_options)),
+        )
+        .child(body);
+    let overlay = h("div").cls("opt-overlay").id("opt-overlay").child(pop).on("mousedown", |e| {
+        // a click on the blurred page (not inside the popup) closes it
+        if closest(e.target(), ".opt-pop").is_none() {
+            close_options();
+        }
+    });
+    OPENED_WITH.with(|o| *o.borrow_mut() = settings_json());
+    if let Some(b) = document().body() {
+        let _ = b.append_child(&overlay.0);
+    }
+    if let Some(root) = document().document_element() {
+        add_class(&root, "opt-open");
+    }
+    if let Some(b) = by_id("opt-btn") {
+        let _ = b.set_attribute("aria-expanded", "true");
+    }
+    refresh_options();
+    if let Some(c) = by_id("opt-close") {
+        focus(&c);
+    }
+}
+
+pub fn close_options() {
+    let Some(o) = by_id("opt-overlay") else { return };
+    o.remove();
+    if let Some(root) = document().document_element() {
+        remove_class(&root, "opt-open");
+    }
+    if let Some(b) = by_id("opt-btn") {
+        let _ = b.set_attribute("aria-expanded", "false");
+        focus(&b);
+    }
+    if OPENED_WITH.with(|o| *o.borrow() != settings_json()) {
+        render();
+    }
+}
+
+/// Draw the Options content again (after a setting changed the page).
+pub fn refresh_options() {
+    let Some(body) = by_id("opt-body") else { return };
+    let top = body.scroll_top();
+    clear(&body);
+    render_options(&body);
+    body.set_scroll_top(top);
+}
+
 pub fn render_options(view: &Element) {
     let (s, layout) = with(|a| (a.state.settings.clone(), a.layout.clone()));
     let sel = h("select").id("opt-layout").cls("input").kids(data().order.iter().map(|id| h("option").attr("value", id).attr_if(*id == layout.id, "selected", "").txt(&preset_name(id))));

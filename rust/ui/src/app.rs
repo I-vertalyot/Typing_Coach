@@ -94,7 +94,7 @@ pub fn remote_state(json: &str) {
 
 pub fn sync_changed() {
     render_sync_chip();
-    if with(|a| a.view == "options") {
+    if crate::options::options_open() {
         crate::options::refresh_sync_panel();
     }
 }
@@ -156,7 +156,7 @@ pub fn apply_settings() {
 
 // ───────────── Shell ─────────────
 
-const NAV: [(&str, &str); 4] = [("learn", "Learn"), ("practice", "Practice"), ("progress", "Progress"), ("options", "Options")];
+const NAV: [(&str, &str); 3] = [("learn", "Learn"), ("practice", "Practice"), ("progress", "Progress")];
 
 fn render_shell() {
     let Some(app) = by_id("app") else { return };
@@ -182,7 +182,19 @@ fn render_shell() {
                     .child(h("button").cls("sync").id("sync-btn").attr("type", "button").attr("aria-expanded", "false").attr("aria-controls", "sync-pop").click(toggle_sync_pop))
                     .child(h("div").cls("sync-pop").id("sync-pop").hidden(true)),
             )
-            .child(h("div").cls("update-wrap").id("update-wrap")),
+            .child(h("div").cls("update-wrap").id("update-wrap"))
+            .child(
+                h("button")
+                    .cls("opt-btn")
+                    .id("opt-btn")
+                    .attr("type", "button")
+                    .attr("aria-label", "Options")
+                    .attr("title", "Options")
+                    .attr("aria-haspopup", "dialog")
+                    .attr("aria-expanded", "false")
+                    .child(icon("gear"))
+                    .click(crate::options::toggle_options),
+            ),
     );
     let _ = app.append_child(&header.0);
     let _ = app.append_child(&h("main").id("view").cls("view").attr("tabindex", "-1").0);
@@ -260,7 +272,7 @@ pub fn render_update_chip() {
     let ready = platform::update_info().is_some_and(|u| u.newer);
     if ready {
         let b = h("button").cls("update-chip").attr("type", "button").attr("title", "A new version of Typing Coach is ready").child(icon("download")).child(h("span").txt("Update")).click(|| {
-            go("#options");
+            crate::options::open_options();
             crate::dom::set_timeout(60, || {
                 if let Some(p) = by_id("update-panel") {
                     crate::dom::scroll_into_view_center(&p);
@@ -402,7 +414,6 @@ pub enum Route {
     Lesson(usize),
     Practice { scroll_to: Option<&'static str> },
     Progress,
-    Options,
     Keys,
 }
 
@@ -416,7 +427,6 @@ pub fn route() -> Route {
     match hash {
         "learn" => Route::Learn,
         "progress" => Route::Progress,
-        "options" => Route::Options,
         "keys" => Route::Keys,
         "library" => Route::Practice { scroll_to: Some("static-lessons") },
         _ => Route::Practice { scroll_to: None },
@@ -443,7 +453,6 @@ pub fn render() {
         Route::Lesson(_) => ("lesson", "learn"),
         Route::Practice { .. } => ("practice", "practice"),
         Route::Progress => ("progress", "progress"),
-        Route::Options => ("options", "options"),
         Route::Keys => ("keys", "practice"),
     };
     with(|a| {
@@ -469,9 +478,30 @@ pub fn render() {
             }
         }
         Route::Progress => crate::progress_view::render_progress(&view),
-        Route::Options => crate::options::render_options(&view),
         Route::Keys => crate::keys::render_pick_keys(&view),
     }
+    // Options stays open over the page and shows the new settings
+    if crate::options::options_open() {
+        crate::options::refresh_options();
+    }
+}
+
+/// `#options` (old links, the layout note) opens the Options popup over the page you were on.
+fn options_hash() -> bool {
+    let hash = window().location().hash().unwrap_or_default();
+    if hash != "#options" {
+        return false;
+    }
+    let back = LAST_HASH.with(|l| l.borrow().clone());
+    let back = if back.is_empty() { "#practice".to_string() } else { back };
+    if let Ok(hist) = window().history() {
+        let _ = hist.replace_state_with_url(&JsValue::NULL, "", Some(&back));
+    }
+    true
+}
+
+thread_local! {
+    static LAST_HASH: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
 // ───────────── Global events ─────────────
@@ -479,6 +509,12 @@ pub fn render() {
 fn install_listeners() {
     let w = window();
     let on_hash = Closure::<dyn FnMut(Event)>::new(|_| {
+        if options_hash() {
+            crate::options::open_options();
+            return;
+        }
+        LAST_HASH.with(|l| *l.borrow_mut() = window().location().hash().unwrap_or_default());
+        crate::options::close_options();
         render();
         scroll_top();
     });
@@ -535,6 +571,14 @@ fn install_listeners() {
         if dialog_open() {
             return;
         }
+        // while Options is open, keys belong to it: Esc closes it, typing never reaches an exercise
+        if crate::options::options_open() {
+            if e.key() == "Escape" {
+                e.prevent_default();
+                crate::options::close_options();
+            }
+            return;
+        }
         if closest(e.target(), "input, textarea:not(.sink), select, [contenteditable=\"true\"]").is_some() {
             return;
         }
@@ -585,7 +629,12 @@ pub fn start() {
         render_shell();
         install_listeners();
         platform::listen_remote();
+        let open_opts = options_hash();
+        LAST_HASH.with(|l| *l.borrow_mut() = window().location().hash().unwrap_or_default());
         render();
+        if open_opts {
+            crate::options::open_options();
+        }
         let _ = js_sys::Reflect::set(&window(), &"__ttReady".into(), &true.into());
         // look for a newer version a few seconds after the Mac app opens
         if platform::is_app() && with(|a| a.state.settings.check_updates) {

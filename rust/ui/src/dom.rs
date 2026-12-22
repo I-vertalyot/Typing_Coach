@@ -218,6 +218,8 @@ pub fn icon(name: &str) -> El {
         "clock" => r#"<circle cx="10" cy="11" r="6.5"/><path d="M10 7.5V11l2.5 1.5"/><path d="M8 2.5h4"/>"#,
         "plus" => r#"<path d="M10 4.5v11M4.5 10h11"/>"#,
         "edit" => r#"<path d="M4 16h3l8.5-8.5-3-3L4 13z"/>"#,
+        "gear" => r#"<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/><circle cx="10" cy="10" r="5.4"/>"#,
+        "close" => r#"<path d="M5 5l10 10M15 5 5 15"/>"#,
         "undo" => r#"<path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4.5 9h7a4 4 0 0 1 0 8H9"/>"#,
         "trash" => r#"<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 9.5h5.6l.7-9.5"/>"#,
         "copy" => r#"<rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/>"#,
