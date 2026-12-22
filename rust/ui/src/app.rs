@@ -564,7 +564,7 @@ fn install_listeners() {
                     platform::zoom_step(d)
                 };
                 toast(&format!("App size {}", platform::zoom_label(z)));
-                crate::options::refresh_zoom_radios();
+                crate::options::refresh_zoom_ctl();
                 return;
             }
         }

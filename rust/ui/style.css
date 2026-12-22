@@ -115,6 +115,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .opt-pop { position: absolute; top: 12px; right: 12px; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--rule); border-radius: 18px; box-shadow: 0 18px 50px color-mix(in oklab, var(--ink) 22%, transparent); transform-origin: top right; animation: opt-in .18s ease-out; overflow: hidden; }
 .opt-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 12px 24px; border-bottom: 1px solid var(--rule); }
 .opt-pop-head h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1; }
+.zoom-ctl { display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; margin-left: auto; }
+.zoom-ctl button { border: 0; background: transparent; color: var(--ink); height: 32px; min-width: 32px; padding: 0 8px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.zoom-ctl button:hover:not(:disabled) { background: var(--sheet); }
+.zoom-ctl button:disabled { color: var(--ink-3); cursor: default; }
+.zoom-ctl #zoom-val { min-width: 58px; font-size: 13px; font-variant-numeric: tabular-nums; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
 .opt-close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
 .opt-close svg { width: 18px; height: 18px; }
 .opt-close:hover { background: var(--sheet); }
@@ -476,6 +481,13 @@ ins { color: var(--pen); text-decoration: none; font-variation-settings: "CASL" 
 .opt-q { font-weight: 650; margin-top: 6px; }
 .radio { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 15px; cursor: pointer; }
 .radio input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+/* choices are pills, not round radio buttons: the chosen one is filled */
+.radio { position: relative; }
+.radio input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.radio input[type="radio"] + span { display: inline-block; padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); line-height: 1.3; transition: background .12s, border-color .12s, color .12s; }
+.radio:hover input[type="radio"]:not(:checked) + span { border-color: var(--ink-3); }
+.radio input[type="radio"]:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.radio input[type="radio"]:focus-visible + span { outline: 2px solid var(--mark); outline-offset: 2px; }
 .row-inline { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
 
 /* ── Dialog & toast ── */

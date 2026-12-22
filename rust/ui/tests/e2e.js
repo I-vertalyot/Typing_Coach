@@ -255,23 +255,44 @@ async function main() {
   {
     const { ctx, page } = await newPage();
     const zoom = () => page.evaluate(() => document.documentElement.style.zoom || '1');
-    const w0 = await page.evaluate(() => document.querySelector('.drills').getBoundingClientRect().width);
-    await go(page, '#options'); await page.waitForSelector('#opt-zoom-100');
-    ok(await page.$eval('.options fieldset.opt legend', g => g.textContent === 'App size'), 'App size is the first group in Options');
-    ok(await page.isChecked('#opt-zoom-100'), '100% by default');
-    await page.click('label[for="opt-zoom-125"]');
-    ok(await zoom() === '1.25', 'picking 125% scales the whole app');
+    await page.click('#opt-btn'); await page.waitForSelector('.opt-pop-head .zoom-ctl');
+    ok(!(await page.$('.options legend:text-is("App size")')), 'App size is not a card any more');
+    ok((await page.textContent('#zoom-val')) === '100%', '100% by default, in the Options header');
+    await page.click('#zoom-in'); await page.click('#zoom-in');
+    ok(await zoom() === '1.25' && (await page.textContent('#zoom-val')) === '125%', '+ makes the whole app bigger');
+    await page.click('#zoom-out');
+    ok(await zoom() === '1.1', '− makes it smaller');
+    await page.click('#zoom-val');
+    ok(await zoom() === '1', 'clicking the number goes back to 100%');
+    for (let i = 0; i < 8; i++) await page.click('#zoom-out', { force: true });
+    ok(await page.$eval('#zoom-out', b => b.disabled) && await zoom() === '0.8', 'stops at 80%');
+    await page.click('#zoom-val');
     await page.keyboard.press('Control+Equal');
-    ok(await zoom() === '1.4' && await page.isChecked('#opt-zoom-140'), 'Ctrl/⌘ + makes it bigger and moves the choice');
-    ok((await page.textContent('#toast')).includes('140%'), 'says the new size');
-    await page.keyboard.press('Control+Minus'); await page.keyboard.press('Control+Minus');
-    ok(await zoom() === '1.1', 'Ctrl/⌘ − makes it smaller');
+    ok(await zoom() === '1.1' && (await page.textContent('#zoom-val')) === '110%', 'Ctrl/⌘ + works too and updates the number');
+    ok((await page.textContent('#toast')).includes('110%'), 'says the new size');
     await page.keyboard.press('Control+0');
     ok(await zoom() === '1', 'Ctrl/⌘ 0 goes back to normal size');
-    await page.click('label[for="opt-zoom-125"]');
+    await page.click('#zoom-in'); await page.click('#zoom-in');
     await page.reload(); await page.waitForFunction(() => window.__ttReady === true);
     ok(await zoom() === '1.25', 'the size is remembered');
-    await go(page, '#practice'); await page.waitForSelector('.drills');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // no round radio buttons anywhere: choices are pills
+    const { ctx, page } = await newPage();
+    await page.click('#opt-btn'); await page.waitForSelector('.opt-pop .options');
+    const vis = await page.$$eval('input[type=radio]', l => l.filter(i => { const r = i.getBoundingClientRect(); return getComputedStyle(i).opacity !== '0' && r.width > 2; }).length);
+    const n = await page.$$eval('input[type=radio]', l => l.length);
+    ok(n > 5 && vis === 0, 'no round radio buttons in Options (' + n + ' choices are pills)');
+    const picked = await page.$eval('label[for="opt-theme-auto"] span', e => getComputedStyle(e).backgroundColor);
+    const other = await page.$eval('label[for="opt-theme-dark"] span', e => getComputedStyle(e).backgroundColor);
+    ok(picked !== other, 'the chosen pill looks different');
+    await page.click('label[for="opt-theme-dark"]');
+    ok(await page.evaluate(() => document.documentElement.classList.contains('force-dark')), 'a pill can be picked');
+    await page.keyboard.press('Escape');
+    await go(page, '#keys'); await page.waitForSelector('#pick-only');
+    ok(await page.$eval('#pick-only', i => getComputedStyle(i).opacity) === '0', 'Choose keys uses pills too');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }
