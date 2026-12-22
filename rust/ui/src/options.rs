@@ -102,9 +102,22 @@ pub fn render_options(view: &Element) {
         .child(radios("goal", &[("5", "5 min"), ("10", "10 min"), ("15", "15 min"), ("20", "20 min"), ("30", "30 min")], &goal, |s, v| s.goal = v.parse().unwrap_or(10.0)))
         .child(h("p").cls("opt-q").txt("Speed for 3 stars"))
         .child(radios("speed", &[("0.75", "Relaxed"), ("1", "Normal"), ("1.25", "Fast")], speed, |s, v| s.speed = v.parse().unwrap_or(1.0)));
+    let cur_zoom = platform::zoom();
+    let mut zoom_row = h("div").cls("row-inline").attr("role", "radiogroup").attr("aria-label", "App size");
+    for z in platform::ZOOMS {
+        let v = format!("{}", (z * 100.0).round());
+        zoom_row = zoom_row.child(radio("zoom", &v, &platform::zoom_label(z), &format!("{}", (cur_zoom * 100.0).round()), |v| {
+            platform::set_zoom(v.parse::<f64>().unwrap_or(100.0) / 100.0);
+        }));
+    }
+    let app_size = group("App size")
+        .child(h("p").cls("opt-q").txt("Make everything bigger or smaller: text, buttons, the keyboard and charts"))
+        .child(zoom_row)
+        .child(h("p").cls("small muted").txt("Shortcuts: ⌘ + bigger, ⌘ − smaller, ⌘ 0 normal size. Each Mac keeps its own size."));
     let wrap = h("div")
         .cls("wrap options")
         .child(h("header").cls("page-head").child(h("h1").cls("display").txt("Options")))
+        .child(app_size)
         .child(
             group("Keyboard")
                 .child(h("div").cls("field").child(h("label").attr("for", "opt-layout").txt("Keyboard layout")).child(h("div").cls("row-inline").child(sel)))
@@ -310,6 +323,18 @@ fn restore_backup() {
             }
         },
     );
+}
+
+/// Keep the App size buttons in step after ⌘+ / ⌘−.
+pub fn refresh_zoom_radios() {
+    let v = format!("{}", (platform::zoom() * 100.0).round());
+    if let Ok(list) = document().query_selector_all("input[name=\"zoom\"]") {
+        for i in 0..list.length() {
+            if let Some(inp) = list.item(i).and_then(|n| n.dyn_into::<web_sys::HtmlInputElement>().ok()) {
+                inp.set_checked(inp.value() == v);
+            }
+        }
+    }
 }
 
 /// "Reset today": today's results, time and Done today marks go, on all your Macs.

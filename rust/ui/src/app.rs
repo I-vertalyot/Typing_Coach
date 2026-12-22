@@ -145,6 +145,7 @@ pub fn set_layout(id: &str) {
 
 pub fn apply_settings() {
     apply_layout();
+    platform::apply_zoom();
     let (size, theme) = with(|a| (a.state.settings.size.clone(), a.state.settings.theme.clone()));
     if let Some(root) = document().document_element() {
         let _ = root.set_attribute("data-size", if size.is_empty() { "m" } else { &size });
@@ -510,6 +511,27 @@ fn install_listeners() {
     on_click.forget();
 
     let on_key = Closure::<dyn FnMut(KeyboardEvent)>::new(|e: KeyboardEvent| {
+        // ⌘+ / ⌘− / ⌘0 (Ctrl on other systems): app size
+        if (e.meta_key() || e.ctrl_key()) && !e.alt_key() {
+            let dir = match e.key().as_str() {
+                "=" | "+" => Some(1),
+                "-" | "_" => Some(-1),
+                "0" => Some(0),
+                _ => None,
+            };
+            if let Some(d) = dir {
+                e.prevent_default();
+                let z = if d == 0 {
+                    platform::set_zoom(1.0);
+                    1.0
+                } else {
+                    platform::zoom_step(d)
+                };
+                toast(&format!("App size {}", platform::zoom_label(z)));
+                crate::options::refresh_zoom_radios();
+                return;
+            }
+        }
         if dialog_open() {
             return;
         }

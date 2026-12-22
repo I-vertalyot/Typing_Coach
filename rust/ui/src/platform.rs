@@ -1,7 +1,7 @@
 //! Where progress is kept. In the Mac app (Tauri) the Rust backend saves it and syncs it through
 //! iCloud Drive; in a plain browser (tests, previews) it stays in local storage.
 
-use crate::dom::{clear_timeout, set_timeout, window};
+use crate::dom::{clear_timeout, document, set_timeout, window};
 use serde::Deserialize;
 use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
@@ -68,6 +68,46 @@ fn args(pairs: &[(&str, JsValue)]) -> JsValue {
         let _ = js_sys::Reflect::set(&o, &(*k).into(), v);
     }
     o.into()
+}
+
+// ───────────── App size (zoom) ─────────────
+// Kept on this device only: each Mac has its own screen.
+
+/// The sizes in Options; ⌘+ and ⌘− step through them.
+pub const ZOOMS: [f64; 7] = [0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6];
+
+pub fn zoom() -> f64 {
+    ls().and_then(|s| s.get_item("tt.zoom").ok().flatten()).and_then(|v| v.parse::<f64>().ok()).filter(|z| (0.5..=2.0).contains(z)).unwrap_or(1.0)
+}
+
+pub fn set_zoom(z: f64) {
+    let z = z.clamp(ZOOMS[0], ZOOMS[ZOOMS.len() - 1]);
+    if let Some(s) = ls() {
+        let _ = s.set_item("tt.zoom", &z.to_string());
+    }
+    apply_zoom();
+}
+
+/// Scale the whole app: text, buttons, keyboard, charts.
+pub fn apply_zoom() {
+    if let Some(root) = document().document_element().and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok()) {
+        let z = zoom();
+        let v = if (z - 1.0).abs() < 1e-9 { String::new() } else { format!("{z}") };
+        let _ = root.style().set_property("zoom", &v);
+    }
+}
+
+/// One step bigger (+1) or smaller (−1).
+pub fn zoom_step(dir: i32) -> f64 {
+    let z = zoom();
+    let i = ZOOMS.iter().position(|v| (v - z).abs() < 1e-9).map(|i| i as i32).unwrap_or_else(|| ZOOMS.iter().position(|v| *v > z).unwrap_or(ZOOMS.len()) as i32 - if dir > 0 { 1 } else { 0 });
+    let n = (i + dir).clamp(0, ZOOMS.len() as i32 - 1) as usize;
+    set_zoom(ZOOMS[n]);
+    ZOOMS[n]
+}
+
+pub fn zoom_label(z: f64) -> String {
+    format!("{}%", (z * 100.0).round())
 }
 
 fn ls() -> Option<web_sys::Storage> {

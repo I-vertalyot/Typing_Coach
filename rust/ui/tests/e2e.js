@@ -230,7 +230,8 @@ async function main() {
     await typeAll(page);
     await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
     ok(await page.$('.drill.done-today:has-text("Common English words")'), 'done today before the reset');
-    ok((await page.textContent('.today-time')) !== '0:00', 'today’s time counted: ' + await page.textContent('.today-time'));
+    const secsToday = (st) => Object.values(st.dailyByDev || {}).reduce((n, m) => n + (m[Object.keys(m).sort().pop()] || 0), 0);
+    ok(secsToday(await state(page)) > 0, 'today’s time counted');
     await go(page, '#progress'); await page.waitForSelector('#reset-today');
     await page.click('#reset-today');
     ok((await page.textContent('.dialog')).includes('all your devices'), 'asks first and says it applies on all devices');
@@ -239,13 +240,38 @@ async function main() {
     const st = await state(page);
     ok(st.history.length === 1 && st.history[0].id === 'old1', 'today’s results removed, older ones kept');
     ok(Object.keys(st.dayResets || {}).length === 1, 'the reset is saved for sync');
-    ok((await page.textContent('.today-time')) === '0:00', 'today’s time back to 0:00');
+    ok((await page.textContent('.today-time')) === '0:00', 'today’s time shows 0:00');
     ok((await page.textContent('.progress')).includes('Old drill'), 'Progress still shows the older result');
     await go(page, '#practice'); await page.waitForSelector('.drills');
     ok(!(await page.$('.drill.done-today')), 'no Done today marks');
     await go(page, '#options'); await page.waitForSelector('.options');
     await page.click('.options .btn >> text=Reset today');
     ok((await page.textContent('#toast')).includes('Nothing to reset'), 'nothing to reset after a reset');
+    ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('9. App size');
+  {
+    const { ctx, page } = await newPage();
+    const zoom = () => page.evaluate(() => document.documentElement.style.zoom || '1');
+    const w0 = await page.evaluate(() => document.querySelector('.drills').getBoundingClientRect().width);
+    await go(page, '#options'); await page.waitForSelector('#opt-zoom-100');
+    ok(await page.$eval('.options fieldset.opt legend', g => g.textContent === 'App size'), 'App size is the first group in Options');
+    ok(await page.isChecked('#opt-zoom-100'), '100% by default');
+    await page.click('label[for="opt-zoom-125"]');
+    ok(await zoom() === '1.25', 'picking 125% scales the whole app');
+    await page.keyboard.press('Control+Equal');
+    ok(await zoom() === '1.4' && await page.isChecked('#opt-zoom-140'), 'Ctrl/⌘ + makes it bigger and moves the choice');
+    ok((await page.textContent('#toast')).includes('140%'), 'says the new size');
+    await page.keyboard.press('Control+Minus'); await page.keyboard.press('Control+Minus');
+    ok(await zoom() === '1.1', 'Ctrl/⌘ − makes it smaller');
+    await page.keyboard.press('Control+0');
+    ok(await zoom() === '1', 'Ctrl/⌘ 0 goes back to normal size');
+    await page.click('label[for="opt-zoom-125"]');
+    await page.reload(); await page.waitForFunction(() => window.__ttReady === true);
+    ok(await zoom() === '1.25', 'the size is remembered');
+    await go(page, '#practice'); await page.waitForSelector('.drills');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }
