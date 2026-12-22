@@ -118,8 +118,10 @@ pub fn open_options() {
         let _ = b.set_attribute("aria-expanded", "true");
     }
     refresh_options();
-    if let Some(c) = by_id("opt-close") {
-        focus(&c);
+    // focus the popup itself (keyboard users can Tab from there) without a ring on the × button
+    if let Some(p) = document().query_selector(".opt-pop").ok().flatten() {
+        let _ = p.set_attribute("tabindex", "-1");
+        focus(&p);
     }
 }
 

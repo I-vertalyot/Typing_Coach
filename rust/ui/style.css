@@ -122,6 +122,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .zoom-ctl #zoom-val { min-width: 58px; font-size: 13px; font-variant-numeric: tabular-nums; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
 .opt-close { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .opt-close:focus:not(:focus-visible) { outline: none; }
+.opt-pop:focus { outline: none; }
 .opt-close svg { width: 18px; height: 18px; }
 .opt-close:hover { background: var(--sheet); }
 .opt-body { overflow: auto; overscroll-behavior: contain; padding: 10px 20px 20px; }
