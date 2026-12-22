@@ -118,7 +118,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .opt-close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
 .opt-close svg { width: 18px; height: 18px; }
 .opt-close:hover { background: var(--sheet); }
-.opt-body { overflow: auto; overscroll-behavior: contain; padding: 0 20px 20px; }
+.opt-body { overflow: auto; overscroll-behavior: contain; padding: 10px 20px 20px; }
 .opt-body .wrap.options { padding: 0; max-width: none; }
 .opt-body .page-head { display: none; }
 html.opt-open, html.opt-open body { overflow: hidden; }
