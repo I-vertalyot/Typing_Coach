@@ -59,7 +59,8 @@ async function main() {
     ok(await page.isVisible('.drills'), 'the app opens on the Practice page');
     ok((await page.textContent('.nav-link.on')).includes('Practice'), 'Practice is the active tab');
     ok(await page.isVisible('.timer-btn') && await page.isVisible('.today-chip'), 'timer and stopwatch in the top bar');
-    ok((await page.textContent('#sync-btn')).includes('Saved on this device'), 'in a browser: saved on this device');
+    ok(!(await page.isVisible('#sync-btn')), 'no "saved on this device" label in the top bar');
+    ok(await page.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top >= document.querySelector('.brand').getBoundingClientRect().bottom), 'the tabs are under the logo');
     ok(!(await page.$('.drill:has-text("Steno")')), 'no Steno basics');
     const looks = await page.evaluate(() => ({
       drills: getComputedStyle(document.querySelector('.drills')).display,

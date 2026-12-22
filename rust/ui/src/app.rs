@@ -173,12 +173,12 @@ fn render_shell() {
                     .child(h("span").cls("kc brand-kc").attr("aria-hidden", "true").txt("T"))
                     .child(h("span").cls("brand-w").attr("aria-hidden", "true").txt("yping Coach")),
             )
-            .child(nav)
             .child(h("div").cls("timer-wrap").id("timer-wrap"))
             .child(h("div").cls("today-wrap").id("today-wrap"))
             .child(
                 h("div")
                     .cls("sync-wrap")
+                    .id("sync-wrap")
                     .child(h("button").cls("sync").id("sync-btn").attr("type", "button").attr("aria-expanded", "false").attr("aria-controls", "sync-pop").click(toggle_sync_pop))
                     .child(h("div").cls("sync-pop").id("sync-pop").hidden(true)),
             )
@@ -194,7 +194,8 @@ fn render_shell() {
                     .attr("aria-expanded", "false")
                     .child(icon("gear"))
                     .click(crate::options::toggle_options),
-            ),
+            )
+            .child(nav),
     );
     let _ = app.append_child(&header.0);
     let _ = app.append_child(&h("main").id("view").cls("view").attr("tabindex", "-1").0);
@@ -295,6 +296,10 @@ pub fn render_sync_chip() {
     let (state, label) = sync_label(&info);
     clear(&b);
     let _ = b.set_attribute("data-state", state);
+    // Only iCloud news is shown here; "saved on this device" is not worth a place in the top bar.
+    if let Some(w) = by_id("sync-wrap") {
+        set_hidden(&w, state == "local");
+    }
     let _ = b.append_child(&h("span").cls("dot").0);
     let _ = b.append_child(&h("span").cls("sync-label").txt(label).0);
     if let Some(pop) = by_id("sync-pop") {
