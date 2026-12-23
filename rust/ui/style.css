@@ -608,7 +608,7 @@ h2, h3, .lr-title { font-weight: 800; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .riso-letter { mix-blend-mode: screen; } }
 .learn-intro > :not(.riso-letter) { position: relative; z-index: 1; }
 /* The typing line is printed on a green band */
-.tt-text.one-line { background: var(--band); color: var(--band-ink); border-radius: 6px; padding: 10px 0; }
+.tt-text.one-line { background: var(--band); color: var(--band-ink); border-radius: 6px; padding: 10px 0; max-height: calc(1.7em + 20px); }
 .tt-text.one-line::before { background: var(--band-ahead); border-left: 3px solid var(--mark); }
 .tt-text.one-line .ch { color: var(--band-ink); }
 .tt-text.one-line .ch.done { color: var(--band-ink); opacity: .4; }

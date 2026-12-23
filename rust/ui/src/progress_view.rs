@@ -31,7 +31,7 @@ fn date_time(ms: f64) -> String {
 pub fn render_progress(view: &Element) {
     let (hist, course, layout, daily, goal, has_keys, weak, done_lessons, totals) = with(|a| {
         let done = a.course.iter().filter(|l| pg::lesson_info(&a.state, l).complete).count();
-        (a.state.history.clone(), a.course.clone(), a.layout.clone(), daily_totals(&a.state), a.state.settings.goal, pg::has_key_stats(&a.state), pg::weak_keys(&a.state, 6), done, pg::key_totals(&a.state))
+        (a.state.history.clone(), a.course.clone(), a.layout.clone(), daily_totals(&a.state), a.state.settings.goal, pg::has_key_stats(&a.state), pg::weak_keys_in(&a.state, a.layout.script(), 6), done, pg::key_totals(&a.state))
     });
     let mut wrap = h("div").cls("wrap progress").child(
         h("header")

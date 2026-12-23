@@ -1,10 +1,10 @@
 //! Everything derived from your progress: lessons done, weak keys, weak words, drills, recording a
 //! finished exercise. No UI here; the time of day and randomness come in from the caller.
 
-use crate::content::{content, Lesson, LibraryLesson};
+use crate::content::{content_for, course_script, Lesson, LibraryLesson};
 use crate::course::allowed_chars;
 use crate::drills::{make_drill, pick, shuffle, Rng};
-use crate::layout::{finger, Layout};
+use crate::layout::{finger, is_cyrillic, is_word_letter, script_of, Layout, Script};
 use crate::state::*;
 use crate::text::{chunk_words, clean_text, round1};
 use std::collections::{BTreeMap, BTreeSet};
@@ -116,6 +116,14 @@ pub struct WeakKey {
     pub score: f64,
 }
 
+/// The weakest keys of one alphabet (signs and digits belong to both).
+pub fn weak_keys_in(st: &State, script: Script, n: usize) -> Vec<WeakKey> {
+    let mut v = weak_keys(st, usize::MAX);
+    v.retain(|k| script.fits(k.c));
+    v.truncate(n);
+    v
+}
+
 /// Weak keys: pressed at least 6 times and under 99.5% right. Score = (misses + 0.5) / (presses + 2).
 pub fn weak_keys(st: &State, n: usize) -> Vec<WeakKey> {
     let mut v: Vec<WeakKey> = key_totals(st)
@@ -132,8 +140,9 @@ pub fn weak_keys(st: &State, n: usize) -> Vec<WeakKey> {
 /// Keys the learner knows: everything from the lessons they started, plus every key they practiced.
 pub fn known_chars(st: &State, course: &[Lesson]) -> BTreeSet<char> {
     let mut set = allowed_chars(course, learned_index(st, course));
+    let script = course_script(course);
     for (c, t) in key_totals(st) {
-        if t[0] + t[1] >= 5.0 {
+        if t[0] + t[1] >= 5.0 && script.fits(c) {
             set.insert(c);
             set.extend(c.to_lowercase());
         }
@@ -169,7 +178,7 @@ pub fn hand_stats(st: &State, layout: &Layout) -> (Option<f64>, Option<f64>) {
 
 /// Real words for drills: the word lists plus the words from the lessons.
 pub fn dictionary(course: &[Lesson]) -> Vec<String> {
-    let c = content();
+    let c = content_for(course_script(course));
     let mut set: BTreeSet<String> = c.words.iter().chain(c.common.iter()).cloned().collect();
     for (li, l) in course.iter().enumerate() {
         for (ei, e) in l.ex.iter().enumerate() {
@@ -177,11 +186,11 @@ pub fn dictionary(course: &[Lesson]) -> Vec<String> {
             if l.part == 1 && (ei == 0 || (li == 0 && ei < 3)) {
                 continue;
             }
-            for w in e.t.to_lowercase().split(|ch: char| !ch.is_ascii_lowercase()) {
+            for w in e.t.to_lowercase().split(|ch: char| !(is_word_letter(ch) || ch == '\'' && course_script(course) == Script::Ukrainian)) {
                 let mut cs = w.chars();
                 let first = cs.next();
                 let run = first.map(|f| w.chars().all(|x| x == f)).unwrap_or(true);
-                if w.len() > 1 && w.chars().any(|x| "aeiouy".contains(x)) && !run {
+                if w.chars().count() > 1 && w.chars().any(|x| "aeiouyаеєиіїоуюя".contains(x)) && !run {
                     set.insert(w.to_string());
                 }
             }
@@ -195,10 +204,11 @@ pub fn dictionary(course: &[Lesson]) -> Vec<String> {
 /// Weak-key drill: for each word, first choose a weak key (weaker keys more often), then a real word
 /// for that key built from keys the learner knows. Words do not come back until many others were used.
 pub fn weak_drill(st: &State, course: &[Lesson], count: usize, rng: Rng) -> String {
-    let weak = weak_keys(st, 6);
+    let content = content_for(course_script(course));
+    let weak = weak_keys_in(st, course_script(course), 6);
     let known = known_chars(st, course);
-    let words: Vec<String> = dictionary(course).into_iter().filter(|w| w.len() > 1 && w.chars().all(|c| known.contains(&c))).collect();
-    let known_letters: Vec<char> = known.iter().copied().filter(|c| c.is_ascii_lowercase()).collect();
+    let words: Vec<String> = dictionary(course).into_iter().filter(|w| w.chars().count() > 1 && w.chars().all(|c| known.contains(&c))).collect();
+    let known_letters: Vec<char> = known.iter().copied().filter(|c| is_word_letter(*c)).collect();
     let mut recent: Vec<String> = vec![];
     let fresh = |cands: &[String], recent: &mut Vec<String>, rng: Rng| -> String {
         let keep = cands.len().saturating_sub(1).min(15);
@@ -218,12 +228,12 @@ pub fn weak_drill(st: &State, course: &[Lesson], count: usize, rng: Rng) -> Stri
         let n = 3 + (rng() * 2.0) as usize;
         (0..n).map(|i| if i % 2 == 0 || known_letters.is_empty() { c } else { *pick(&known_letters, rng) }).collect()
     };
-    let common100: Vec<String> = content().common.iter().take(100).cloned().collect();
+    let common100: Vec<String> = content.common.iter().take(100).cloned().collect();
     let targets: Vec<&WeakKey> = weak.iter().filter(|k| k.c != ' ').collect();
     if targets.is_empty() {
         let mut allowed: BTreeSet<char> = known_letters.iter().copied().collect();
         allowed.insert(' ');
-        let src: Vec<String> = if words.is_empty() { content().common.iter().take(200).cloned().collect() } else { words.clone() };
+        let src: Vec<String> = if words.is_empty() { content.common.iter().take(200).cloned().collect() } else { words.clone() };
         return make_drill(&src, &allowed, &[], count, rng);
     }
     let total: f64 = targets.iter().map(|t| t.score).sum();
@@ -245,16 +255,16 @@ pub fn weak_drill(st: &State, course: &[Lesson], count: usize, rng: Rng) -> Stri
             t = *pick(&others, rng);
         }
         let c = t.c;
-        let w = if c.is_ascii_lowercase() {
+        let w = if is_word_letter(c) {
             let cands: Vec<String> = words.iter().filter(|w| w.contains(c)).cloned().collect();
             if cands.is_empty() { group(c, rng) } else { fresh(&cands, &mut recent, rng) }
-        } else if c.is_ascii_uppercase() {
-            let lc = c.to_ascii_lowercase();
+        } else if c.is_ascii_uppercase() || (is_cyrillic(c) && c.is_uppercase()) {
+            let lc = c.to_lowercase().next().unwrap_or(c);
             let cands: Vec<String> = words.iter().filter(|w| w.starts_with(lc)).cloned().collect();
             let w = if cands.is_empty() { group(lc, rng) } else { fresh(&cands, &mut recent, rng) };
             let mut s = String::new();
             s.push(c);
-            s.push_str(&w[1..]);
+            s.extend(w.chars().skip(1));
             s
         } else if c.is_ascii_digit() {
             let mut n = c.to_string();
@@ -282,31 +292,35 @@ pub fn weak_drill(st: &State, course: &[Lesson], count: usize, rng: Rng) -> Stri
 pub fn hand_words(st: &State, course: &[Lesson], layout: &Layout, hand: &str) -> (Vec<String>, BTreeSet<char>, Vec<char>) {
     let learned = allowed_chars(course, learned_index(st, course));
     let mut set: BTreeSet<char> = [' '].into();
-    for c in 'a'..='z' {
+    for c in layout.script().alphabet().chars() {
         if layout.hand_of(c) == Some(hand) {
             set.insert(c);
         }
     }
     let mut all: BTreeSet<String> = dictionary(course).into_iter().collect();
-    all.extend(content().hand_words.iter().cloned());
-    let pool: Vec<String> = all.into_iter().filter(|w| w.len() > 1 && w.chars().all(|c| set.contains(&c))).collect();
+    if layout.script() == Script::Ukrainian && layout.hand_of('\'') == Some(hand) {
+        set.insert('\'');
+    }
+    all.extend(content_for(layout.script()).hand_words.iter().cloned());
+    let pool: Vec<String> = all.into_iter().filter(|w| w.chars().count() > 1 && w.chars().all(|c| set.contains(&c))).collect();
     let known: BTreeSet<char> = set.iter().copied().filter(|c| learned.contains(c)).collect();
     let usable: Vec<String> = pool.iter().filter(|w| w.chars().all(|c| known.contains(&c))).cloned().collect();
-    let focus: Vec<char> = weak_keys(st, 8).iter().flat_map(|k| k.c.to_lowercase()).filter(|c| set.contains(c)).collect();
+    let focus: Vec<char> = weak_keys_in(st, layout.script(), 8).iter().flat_map(|k| k.c.to_lowercase()).filter(|c| set.contains(c)).collect();
     (if usable.len() >= 10 { usable } else { pool }, set, focus)
 }
 
 /// "Choose keys" drill. "only": every character is a picked key. "focus": real words that contain them.
 pub fn pick_drill(st: &State, course: &[Lesson], count: usize, rng: Rng) -> String {
-    let picked: BTreeSet<char> = st.settings.pick_keys.chars().collect();
+    let script = course_script(course);
+    let picked: BTreeSet<char> = st.settings.pick_keys.chars().filter(|c| script.fits(*c)).collect();
     if picked.is_empty() {
         return String::new();
     }
-    let letters: Vec<char> = picked.iter().copied().filter(|c| c.is_ascii_lowercase()).collect();
-    let other: Vec<char> = picked.iter().copied().filter(|c| !c.is_ascii_lowercase()).collect();
+    let letters: Vec<char> = picked.iter().copied().filter(|c| is_word_letter(*c)).collect();
+    let other: Vec<char> = picked.iter().copied().filter(|c| !is_word_letter(*c)).collect();
     let mut all: BTreeSet<String> = dictionary(course).into_iter().collect();
-    all.extend(content().hand_words.iter().cloned());
-    let words: Vec<String> = all.into_iter().filter(|w| w.len() > 1).collect();
+    all.extend(content_for(script).hand_words.iter().cloned());
+    let words: Vec<String> = all.into_iter().filter(|w| w.chars().count() > 1).collect();
     if st.settings.pick_mode == "focus" {
         let pool: Vec<String> = words.iter().filter(|w| w.chars().any(|c| picked.contains(&c))).cloned().collect();
         let src = if pool.len() >= 5 { &pool } else { &words };
@@ -381,7 +395,7 @@ pub fn is_learned(st: &State, f: &str) -> bool {
 /// Weak-word rule: 3+ letters; of the last 10 typings at least 5 known and 2+ with a mistake;
 /// those mistakes on at least 2 different days. (Slips only on weak keys are not logged.)
 pub fn is_weak_by_rule(st: &State, f: &str, day: &dyn Fn(f64) -> String) -> bool {
-    if f.len().saturating_sub(2) < WEAK_MIN_LEN {
+    if f.chars().filter(|c| *c != '\'').count().saturating_sub(2) < WEAK_MIN_LEN {
         return false;
     }
     let l = word_log(st, f, st.weak_removed.get(f).copied(), day);
@@ -409,13 +423,13 @@ pub struct WeakWord {
     pub today: bool,
 }
 
-/// Weak words, weakest first. They stay weak until learned or removed.
+/// Weak words this keyboard layout can type, weakest first. They stay weak until learned or removed.
 pub fn weak_words(st: &State, cx: &Ctx) -> Vec<WeakWord> {
     let tot = sum_pairs(&st.words_by_dev);
     let mut v: Vec<WeakWord> = st
         .weak_marked
         .keys()
-        .filter(|k| !is_learned(st, k) && !is_removed(st, k))
+        .filter(|k| !is_learned(st, k) && !is_removed(st, k) && k[2..].chars().all(|c| cx.layout.script().fits(c)))
         .map(|k| {
             let [ok, bad] = tot.get(k).copied().unwrap_or([0.0, 0.0]);
             WeakWord { w: k[2..].to_string(), ok, bad, score: (bad + 0.5) / (ok + bad + 2.0), streak: word_streak(st, k, cx), today: word_done_today(st, k, cx) }
@@ -486,7 +500,7 @@ pub fn weak_words_drill(st: &State, cx: &Ctx, count: usize, timed: bool, rng: Rn
     }
     let known = known_chars(st, cx.course);
     let weak_set: BTreeSet<&str> = weak.iter().map(|x| x.w.as_str()).collect();
-    let fill: Vec<&String> = content().common.iter().take(200).filter(|w| w.len() > 1 && !weak_set.contains(w.as_str()) && w.chars().all(|c| known.contains(&c))).collect();
+    let fill: Vec<&String> = content_for(cx.layout.script()).common.iter().take(200).filter(|w| w.chars().count() > 1 && !weak_set.contains(w.as_str()) && w.chars().all(|c| known.contains(&c))).collect();
     let mut fillers: Vec<String> = if fill.is_empty() { vec![] } else { (0..pool.len() / 3).map(|_| (*pick(&fill, rng)).clone()).collect() };
     let mut out = vec![];
     for (i, w) in pool.into_iter().enumerate() {
@@ -500,19 +514,25 @@ pub fn weak_words_drill(st: &State, cx: &Ctx, count: usize, timed: bool, rng: Rn
     out.join(" ")
 }
 
-/// Add words to Your weak words by hand. Returns (added, skipped).
-pub fn add_weak_words(st: &mut State, input: &str, now: f64) -> (Vec<String>, Vec<String>) {
+/// How a word is stored: English words without the apostrophe (dont), Ukrainian ones with it (п'ять).
+pub fn word_key(w: &str) -> String {
+    let w: String = w.chars().map(crate::layout::plain_char).collect();
+    if w.chars().any(is_cyrillic) { w } else { w.replace('\'', "") }
+}
+
+/// Add words to Your weak words by hand. Only words of the alphabet you type now. Returns (added, skipped).
+pub fn add_weak_words(st: &mut State, input: &str, script: Script, now: f64) -> (Vec<String>, Vec<String>) {
     let (mut added, mut skipped, mut seen) = (vec![], vec![], BTreeSet::new());
     for raw in input.to_lowercase().split(|c: char| c.is_whitespace() || c == ',' || c == ';') {
         if raw.is_empty() {
             continue;
         }
-        let w: String = raw.replace(['\'', '’'], "");
-        let w = w.trim_matches(|c: char| !c.is_ascii_lowercase()).to_string();
+        let w = word_key(raw);
+        let w = w.trim_matches(|c: char| !is_word_letter(c)).to_string();
         if seen.contains(&w) {
             continue;
         }
-        if w.is_empty() || !w.chars().all(|c| c.is_ascii_lowercase()) {
+        if w.is_empty() || !w.chars().all(|c| is_word_letter(c) && script.fits(c) || c == '\'') {
             skipped.push(raw.to_string());
             continue;
         }
@@ -583,8 +603,8 @@ pub fn record_session(st: &mut State, cx: &Ctx, kind: &str, r: &str, title: &str
             let wb = st.words_by_dev.entry(cx.dev.to_string()).or_default();
             let wl = st.word_log_by_dev.entry(cx.dev.to_string()).or_default();
             for (w, x) in words {
-                let f = format!("w_{}", w.replace('\'', ""));
-                if f.len() <= 2 || !f[2..].chars().all(|c| c.is_ascii_lowercase()) {
+                let f = format!("w_{}", word_key(w));
+                if f.len() <= 2 || !f[2..].chars().all(|c| is_word_letter(c) || c == '\'') {
                     continue;
                 }
                 let e = wb.entry(f.clone()).or_insert([0.0, 0.0]);
@@ -674,9 +694,9 @@ pub fn done_today_set(st: &State, cx: &Ctx) -> BTreeSet<String> {
 
 pub const MY_GROUP: &str = "My lessons";
 
-/// Built-in static lessons plus your own (texts with `lib`).
+/// Built-in static lessons for your keyboard layout plus your own (texts with `lib`).
 pub fn all_lessons(st: &State) -> Vec<LibraryLesson> {
-    let mut v: Vec<LibraryLesson> = content().library.clone();
+    let mut v: Vec<LibraryLesson> = content_for(script_of(&st.settings.layout)).library.clone();
     let mut mine: Vec<&Text> = st.texts.values().filter(|t| t.lib).collect();
     mine.sort_by(|a, b| a.created_at.partial_cmp(&b.created_at).unwrap_or(std::cmp::Ordering::Equal));
     v.extend(mine.into_iter().map(|t| LibraryLesson {
@@ -689,8 +709,9 @@ pub fn all_lessons(st: &State) -> Vec<LibraryLesson> {
     v
 }
 
+/// A text in the other alphabet is split for the layout that can type it.
 pub fn parts_of(text: &str, layout: &Layout) -> Vec<String> {
-    chunk_words(&clean_text(text, Some(layout)), PART_WORDS)
+    chunk_words(&clean_text(text, Some(&layout.for_text(text))), PART_WORDS)
 }
 
 pub struct LibInfo {

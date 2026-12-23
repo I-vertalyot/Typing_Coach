@@ -53,7 +53,7 @@ pub fn render_learn(view: &Element) {
                         .child(h("p").cls("muted small").txt(&format!("{} · Lesson {} of {}", if info.started { "Continue" } else { "Next up" }, i + 1, course.len())))
                         .child(h("h2").cls("cont-title").txt(&l.title))
                         .child(lesson_keys(l))
-                        .child(h("ul").cls("pair").child(h("li").child(h("span").cls("tag en").txt("English")).txt(&l.en.h))),
+                        .child(h("ul").cls("pair").child(h("li").child(h("span").cls("tag en").txt(tip_name(&l.id))).txt(&l.en.h))),
                 )
                 .child(
                     h("div")
@@ -114,18 +114,23 @@ fn course_list(course: &[Lesson], ni: Option<usize>) -> El {
                 .attr("href", &format!("#lesson-{}", i + 1))
                 .cls("lr-link")
                 .child(h("span").cls("lr-num").txt(&(i + 1).to_string()))
-                .child(h("span").cls("lr-main").child(h("span").cls("lr-title").txt(&l.title).opt(today.then(today_pill))).child(h("span").cls("lr-sub").child(h("span").cls("tag en").txt("English")).txt(&l.en.h)))
+                .child(h("span").cls("lr-main").child(h("span").cls("lr-title").txt(&l.title).opt(today.then(today_pill))).child(h("span").cls("lr-sub").child(h("span").cls("tag en").txt(tip_name(&l.id))).txt(&l.en.h)))
                 .child(h("span").cls("lr-keys").child(lesson_keys(l)))
                 .child(h("span").cls("lr-status").child(status)),
         )
     });
-    h("div").cls("course").child(h("section").cls("part").child(section_head("Keyboard basics", "New keys in every lesson, with a short English tip.")).child(h("ol").cls("lessons").attr("start", "1").kids(rows)))
+    h("div").cls("course").child(h("section").cls("part").child(section_head("Keyboard basics", if course.first().is_some_and(|l| l.id.starts_with("ua-")) { "New keys in every lesson, with a short tip." } else { "New keys in every lesson, with a short English tip." })).child(h("ol").cls("lessons").attr("start", "1").kids(rows)))
 }
 
-fn tip_card(t: &Tip) -> El {
+/// The Ukrainian course has typing tips, the other one English tips.
+pub fn tip_name(lesson_id: &str) -> &'static str {
+    if lesson_id.starts_with("ua-") { "Tip" } else { "English" }
+}
+
+fn tip_card(t: &Tip, name: &str) -> El {
     h("section")
         .cls("tip panel tip-en")
-        .child(h("p").cls("tip-label").txt("English"))
+        .child(h("p").cls("tip-label").txt(name))
         .child(h("h3").txt(&t.h))
         .opt((!t.p.is_empty()).then(|| h("p").txt(&t.p)))
         .opt((!t.list.is_empty()).then(|| h("ul").cls("tip-list").kids(t.list.iter().map(|x| h("li").txt(x)))))
@@ -147,7 +152,7 @@ pub fn render_lesson(view: &Element, idx: usize) {
             .child(h("h1").cls("display").txt(&l.title))
             .opt(info.complete.then(|| star_row(info.stars, 3))),
     );
-    let new_set: BTreeSet<char> = l.show.iter().filter(|k| *k != "Shift").filter_map(|k| k.chars().next()).flat_map(|c| [c, c.to_ascii_lowercase()]).collect();
+    let new_set: BTreeSet<char> = l.show.iter().filter(|k| *k != "Shift").filter_map(|k| k.chars().next()).flat_map(|c| std::iter::once(c).chain(c.to_lowercase())).collect();
     let known = allowed_chars(&course, idx as isize - 1);
     let kb = Keyboard::new(&layout, None);
     kb.mark_lesson(&new_set, &known, if idx == 10 { "new" } else if idx > 10 { "known" } else { "dim" });
@@ -156,7 +161,7 @@ pub fn render_lesson(view: &Element, idx: usize) {
             return h("li").child(keycap("Shift", "wide")).child(h("span").txt("little finger of the other hand"));
         }
         let c = k.chars().next().unwrap_or(' ');
-        let c = if k.chars().count() == 1 && c.is_ascii_uppercase() { c.to_ascii_lowercase() } else { c };
+        let c = if k.chars().count() == 1 { c.to_lowercase().next().unwrap_or(c) } else { c };
         let t = layout.key_for(c);
         h("li").child(keycap(k, "")).child(t.map(|t| finger_chip(t.finger)).unwrap_or_else(|| h("span").txt("—"))).opt(t.filter(|t| t.shift).map(|_| h("span").cls("muted small").txt("+ Shift")))
     }));
@@ -170,7 +175,7 @@ pub fn render_lesson(view: &Element, idx: usize) {
                 .child(h("p").cls("kb-legend small muted").child(h("span").cls("lg new")).txt("new keys").child(h("span").cls("lg known")).txt("keys you know").child(h("span").cls("lg dim")).txt("later"))
                 .child(fingers),
         )
-        .child(h("div").cls("tips").child(tip_card(&l.en)));
+        .child(h("div").cls("tips").child(tip_card(&l.en, tip_name(&l.id))));
     let list = h("ol").cls("ex-list").kids(l.ex.iter().enumerate().map(|(i, e)| {
         let r = recs.ex.get(&(i as u32)).copied();
         let short: String = if e.t.chars().count() > 70 { format!("{}…", e.t.chars().take(68).collect::<String>()) } else { e.t.clone() };

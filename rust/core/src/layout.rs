@@ -51,10 +51,24 @@ pub struct LayoutData {
     pub presets: BTreeMap<String, Preset>,
 }
 
+/// The Ukrainian layout has its own file: `export-content.js` rewrites `layouts.json`.
+#[derive(Deserialize)]
+struct ExtraLayout {
+    id: String,
+    #[serde(flatten)]
+    preset: Preset,
+}
+
 static DATA: OnceLock<LayoutData> = OnceLock::new();
 
 pub fn data() -> &'static LayoutData {
-    DATA.get_or_init(|| serde_json::from_str(include_str!("../data/layouts.json")).expect("layouts.json"))
+    DATA.get_or_init(|| {
+        let mut d: LayoutData = serde_json::from_str(include_str!("../data/layouts.json")).expect("layouts.json");
+        let ua: ExtraLayout = serde_json::from_str(include_str!("../data/layout-ua.json")).expect("layout-ua.json");
+        d.order.push(ua.id.clone());
+        d.presets.insert(ua.id, ua.preset);
+        d
+    })
 }
 
 pub fn finger(id: &str) -> &'static Finger {
@@ -84,9 +98,70 @@ pub struct KeyRef {
     pub shift: bool,
 }
 
+/// The alphabet a layout types. Lessons, word lists and drills follow it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Script {
+    Latin,
+    Ukrainian,
+}
+
+pub fn is_cyrillic(c: char) -> bool {
+    ('\u{0400}'..='\u{052f}').contains(&c)
+}
+
+/// A letter that words are made of (lowercase): a–z or а–я with ґ, є, і, ї.
+pub fn is_word_letter(c: char) -> bool {
+    c.is_ascii_lowercase() || (is_cyrillic(c) && c.is_lowercase())
+}
+
+/// The Mac types the Ukrainian apostrophe as ʼ (U+02BC); texts often have ’. All count as '.
+pub fn plain_char(c: char) -> char {
+    match c {
+        '\u{02bc}' | '’' => '\'',
+        c => c,
+    }
+}
+
+impl Script {
+    pub fn alphabet(self) -> &'static str {
+        match self {
+            Script::Latin => "abcdefghijklmnopqrstuvwxyz",
+            Script::Ukrainian => "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+        }
+    }
+
+    /// A letter of another alphabet cannot be typed here; signs and digits fit everywhere.
+    pub fn fits(self, c: char) -> bool {
+        !c.is_alphabetic() || is_cyrillic(c) == (self == Script::Ukrainian)
+    }
+
+    /// The alphabet most letters of a text belong to (None: no letters).
+    pub fn of_text(text: &str) -> Option<Script> {
+        let (mut cyr, mut lat) = (0, 0);
+        for c in text.chars().filter(|c| c.is_alphabetic()) {
+            if is_cyrillic(c) {
+                cyr += 1
+            } else {
+                lat += 1
+            }
+        }
+        match (cyr, lat) {
+            (0, 0) => None,
+            _ if cyr > lat => Some(Script::Ukrainian),
+            _ => Some(Script::Latin),
+        }
+    }
+}
+
+pub fn script_of(id: &str) -> Script {
+    if id == "ua" { Script::Ukrainian } else { Script::Latin }
+}
+
 #[derive(Debug, Clone)]
 pub struct Layout {
     pub id: String,
+    /// The Latin layout to use for a Latin text while this one is Ukrainian.
+    pub latin: String,
     pub name: String,
     pub iso: bool,
     pub map: &'static BTreeMap<String, [String; 2]>,
@@ -115,7 +190,23 @@ impl Layout {
             }
         }
         char_to_key.insert(' ', KeyRef { code: "Space", shift: false });
-        Layout { id, name: p.name.clone(), iso: p.iso, map: &p.map, char_to_key }
+        let latin = if script_of(&id) == Script::Latin { id.clone() } else { "us".to_string() };
+        Layout { id, latin, name: p.name.clone(), iso: p.iso, map: &p.map, char_to_key }
+    }
+
+    pub fn script(&self) -> Script {
+        script_of(&self.id)
+    }
+
+    /// The layout a text needs: this one, or the one for the other alphabet.
+    pub fn for_text(&self, text: &str) -> Layout {
+        match Script::of_text(text) {
+            Some(s) if s != self.script() => match s {
+                Script::Ukrainian => Layout { latin: self.id.clone(), ..Layout::build("ua") },
+                Script::Latin => Layout::build(&self.latin),
+            },
+            _ => self.clone(),
+        }
     }
 
     pub fn has(&self, c: char) -> bool {

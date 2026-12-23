@@ -1,5 +1,6 @@
 //! Sounds (Web Audio, created on the first key press) and the metronome.
 
+use typing_core::layout::Script;
 use crate::dom::{clear_interval, perf_now, set_interval, set_timeout};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -143,7 +144,7 @@ pub fn speak(text: &str) {
     let Some(s) = crate::dom::window().speech_synthesis().ok() else { return };
     s.cancel();
     if let Ok(u) = web_sys::SpeechSynthesisUtterance::new_with_text(text) {
-        u.set_lang("en-US");
+        u.set_lang(if Script::of_text(text) == Some(Script::Ukrainian) { "uk-UA" } else { "en-US" });
         s.speak(&u);
     }
 }

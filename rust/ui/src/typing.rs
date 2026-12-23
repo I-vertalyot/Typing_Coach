@@ -7,8 +7,8 @@ use crate::widgets::{finger_chip, Keyboard};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
-use typing_core::layout::{match_presets, preset_name, Layout};
-use typing_core::progress::{metro_wpm, SessionStats, WordStat};
+use typing_core::layout::{is_cyrillic, match_presets, plain_char, preset_name, script_of, Layout, Script};
+use typing_core::progress::{self as pg, metro_wpm, SessionStats, WordStat};
 use typing_core::text::{clean_text, stars, wpm};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, KeyboardEvent};
@@ -156,8 +156,14 @@ struct Run {
     err_t: i32,
 }
 
+/// Letters and the apostrophe make words; everything else separates them.
+fn word_char(c: char) -> bool {
+    c.is_ascii_alphabetic() || is_cyrillic(c) || c == '\''
+}
+
 fn build(view: &Element, sess: Rc<Sess>) {
-    let (settings, layout) = with(|a| (a.state.settings.clone(), a.layout.clone()));
+    // an English text while the layout is Ukrainian (or the other way round) gets its own keyboard
+    let (settings, layout) = with(|a| (a.state.settings.clone(), a.layout.for_text(&sess.text)));
     let mut chars: Vec<char> = clean_text(&sess.text, Some(&layout)).chars().collect();
     if chars.is_empty() {
         chars.push('.');
@@ -304,6 +310,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
     let tw = h("div").cls("wrap typing").child(head).child(note_row).child(banner.clone()).child(bx.clone()).child(h("div").cls("hint-row").child(hint.clone()).child(caps.clone()).child(touch.clone())).child(result.clone()).child(kb_area).child(sink.clone());
     view.append_child(&tw.0).ok();
 
+    let script = layout.script();
     let layout = Rc::new(layout);
     // ── painting ──
     let paint_cursor: Rc<dyn Fn()> = {
@@ -465,19 +472,19 @@ fn build(view: &Element, sess: Rc<Sess>) {
             clear(&hint);
             let (ms, pos) = st;
             // Which words were typed with a mistake. A slip only on a weak key is not held against the word.
-            let weak: BTreeSet<char> = app::weak_keys(6).iter().flat_map(|k| [k.c].into_iter().chain(k.c.to_lowercase())).collect();
+            let weak: BTreeSet<char> = with(|a| pg::weak_keys_in(&a.state, script, 6)).iter().flat_map(|k| [k.c].into_iter().chain(k.c.to_lowercase())).collect();
             let stats = {
                 let r = run.borrow();
                 let mut words: BTreeMap<String, WordStat> = BTreeMap::new();
                 let mut i = 0;
                 let n = r.chars.len();
                 while i < n {
-                    if !(r.chars[i].is_ascii_alphabetic() || r.chars[i] == '\'') {
+                    if !word_char(r.chars[i]) {
                         i += 1;
                         continue;
                     }
                     let a = i;
-                    while i < n && (r.chars[i].is_ascii_alphabetic() || r.chars[i] == '\'') {
+                    while i < n && word_char(r.chars[i]) {
                         i += 1;
                     }
                     let b = i;
@@ -486,7 +493,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
                     }
                     let w: String = r.chars[a..b].iter().collect::<String>().to_lowercase();
                     let w = w.trim_matches('\'').to_string();
-                    if w.len() < 2 {
+                    if w.chars().count() < 2 {
                         continue;
                     }
                     let (mut bad, mut counted) = (false, false);
@@ -558,7 +565,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
                     }))
                 })
                 .child(h("p").cls("small muted").txt(&format!("3 stars: 97% accuracy and {} keys per minute.", kpm(sess.target))))
-                .opt(out.lesson_done.as_ref().map(|en| h("div").cls("res-lesson").child(h("strong").txt("Lesson complete!")).txt(" You learned: ").child(h("span").cls("tag en").txt("English")).txt(en)))
+                .opt(out.lesson_done.as_ref().map(|en| h("div").cls("res-lesson").child(h("strong").txt("Lesson complete!")).txt(" You learned: ").child(h("span").cls("tag en").txt(if with(|a| a.layout.script()) == Script::Ukrainian { "Tip" } else { "English" })).txt(en)))
                 .opt(out.message.as_ref().map(|m| h("p").txt(m)))
                 .child(
                     h("div")
@@ -696,8 +703,23 @@ fn build(view: &Element, sess: Rc<Sess>) {
     let observe: Rc<dyn Fn(&KeyboardEvent)> = {
         let (banner, layout, restart) = (banner.0.clone(), layout.clone(), restart.clone());
         Rc::new(move |e: &KeyboardEvent| {
-            let key = e.key();
+            let key: String = e.key().chars().map(plain_char).collect();
             if e.code().is_empty() || key.chars().count() != 1 || e.get_modifier_state("CapsLock") || e.get_modifier_state("AltGraph") {
+                return;
+            }
+            // The Mac itself is set to the other alphabet: only the Mac's own switch helps.
+            let other = key.chars().any(|c| !layout.script().fits(c));
+            if other || banner.class_list().contains("input-source") {
+                with(|a| a.obs.clear());
+                clear(&banner);
+                set_hidden(&banner, !other);
+                if other {
+                    add_class(&banner, "input-source");
+                    let (now_is, want) = if layout.script() == Script::Ukrainian { ("English", "Ukrainian") } else { ("Ukrainian", "English") };
+                    let _ = banner.append_child(&h("p").txt("Your Mac is typing ").txt(now_is).txt(" letters. Switch it to ").child(h("strong").txt(want)).txt(" with Control + Space or the globe key.").0);
+                } else {
+                    remove_class(&banner, "input-source");
+                }
                 return;
             }
             let obs = with(|a| {
@@ -710,7 +732,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
             if cur.1 < 2 || !is_hidden(&banner) || dismissed {
                 return;
             }
-            let mut cands: Vec<(&String, &(u32, u32))> = res.iter().filter(|(id, r)| **id != layout.id && r.1 == 0 && r.0 >= 3).collect();
+            let mut cands: Vec<(&String, &(u32, u32))> = res.iter().filter(|(id, r)| **id != layout.id && script_of(id) == layout.script() && r.1 == 0 && r.0 >= 3).collect();
             cands.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
             let Some((id, _)) = cands.first() else { return };
             let id = id.to_string();
@@ -805,7 +827,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
                 }
             }
             observe(e);
-            input(k.chars().next().unwrap(), Some(e.code()));
+            input(plain_char(k.chars().next().unwrap()), Some(e.code()));
         })
     };
     with(|a| a.key_handler = Some(handler));
@@ -818,7 +840,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
                 t.set_value("");
             }
             for ch in v.chars().filter(|c| *c != '\n') {
-                input(ch, None);
+                input(plain_char(ch), None);
             }
         });
     }

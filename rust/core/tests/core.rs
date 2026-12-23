@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use typing_core::content::content;
 use typing_core::course::{allowed_chars, resolve_course};
 use typing_core::drills::XorShift;
-use typing_core::layout::{data, Layout};
+use typing_core::layout::{data, Layout, Script};
 use typing_core::progress::*;
 use typing_core::state::*;
 use typing_core::text::*;
@@ -55,7 +55,8 @@ fn drills_use_only_learned_characters_on_every_layout() {
 #[test]
 fn capital_f_uses_right_shift_and_library_ids_are_clean() {
     for id in &data().order {
-        let k = Layout::build(id).key_for('F').unwrap();
+        // the key under the left index finger
+        let k = Layout::build(id).key_for(if id == "ua" { 'А' } else { 'F' }).unwrap();
         assert!(k.shift && k.shift_code == Some("ShiftRight"), "{id}");
     }
     let ids: BTreeSet<&str> = content().library.iter().map(|l| l.id.as_str()).collect();
@@ -216,7 +217,7 @@ fn weak_word_rules() {
     assert_eq!(learned, vec!["teacher"]);
     assert_eq!(learned_list(&st), vec!["teacher"]);
     // adding it again makes it weak again
-    let (added, skipped) = add_weak_words(&mut st, "Teacher, 123 because", t0 + 9.0 * DAY);
+    let (added, skipped) = add_weak_words(&mut st, "Teacher, 123 because", Script::Latin, t0 + 9.0 * DAY);
     assert_eq!(added, vec!["teacher", "because"]);
     assert_eq!(skipped, vec!["123"]);
     let cx = ctx(&course, &lay, t0 + 9.0 * DAY);
@@ -233,7 +234,7 @@ fn weak_words_drill_has_every_word_seven_times_with_fillers() {
     let course = resolve_course(&lay);
     let mut st = State::default();
     let now = 1_795_000_000_000.0;
-    add_weak_words(&mut st, "teacher because world light", now);
+    add_weak_words(&mut st, "teacher because world light", Script::Latin, now);
     let cx = ctx(&course, &lay, now);
     let mut r = XorShift::new(42);
     let mut rng = || r.next_f64();
@@ -341,4 +342,70 @@ fn reset_today_on_two_macs() {
     c.reset_at = midnight + 20000.0;
     let m = merge(&c, &a2, "A").state;
     assert!(m.day_resets.is_empty());
+}
+
+#[test]
+fn ukrainian_layout_texts_and_words() {
+    use typing_core::content::{content_for, content_ua};
+    use typing_core::layout::plain_char;
+    let (us, ua) = (Layout::build("us"), Layout::build("ua"));
+    let code = |c: char| ua.key_for(c).map(|k| (k.code, k.shift));
+    assert_eq!(code('і'), Some(("KeyS", false)));
+    assert_eq!(code('и'), Some(("KeyB", false)));
+    assert_eq!(code('ґ'), Some(("Backquote", false)));
+    assert_eq!(code('\''), Some(("Backslash", false)));
+    assert_eq!(code('.'), Some(("Slash", false)));
+    assert_eq!(code(','), Some(("Slash", true)));
+    assert_eq!(code('?'), Some(("Digit7", true)));
+    // the whole alphabet, and everything in the built-in Ukrainian lists, can be typed
+    assert!(Script::Ukrainian.alphabet().chars().all(|c| ua.has(c)) && Script::Ukrainian.alphabet().chars().count() == 33);
+    let c = content_ua();
+    assert!(c.common.len() >= 500);
+    for w in c.common.iter().chain(&c.hand_words) {
+        assert!(w.chars().all(|c| ua.has(c)), "{w}");
+    }
+    for l in &c.library {
+        assert_eq!(clean_text(&l.text, Some(&ua)), l.text, "{}", l.id);
+    }
+    // every kind of apostrophe, and й written as two characters
+    assert_eq!(plain_char('\u{02bc}'), '\'');
+    assert_eq!(clean_text("пʼять п’ять «и\u{306}»", Some(&ua)), "п'ять п'ять \"й\"");
+    // a text gets the layout that can type it, whatever is chosen
+    assert_eq!(us.for_text("Привіт, світе").id, "ua");
+    assert_eq!(Layout::build("cz").for_text("Привіт").for_text("Hello").id, "cz");
+    assert_eq!(ua.for_text("Hello, world").id, "us");
+    assert_eq!(ua.for_text("1 2 3").id, "ua");
+    assert_eq!(parts_of("Привіт, світе!", &us), vec!["Привіт, світе!"]);
+    assert_eq!(parts_of("Hello there.", &ua), vec!["Hello there."]);
+    // drills: Ukrainian words only, both hands have enough words
+    let course = resolve_course(&ua);
+    let day = |t: f64| day_utc(t);
+    let mut st = State::default();
+    let cx = Ctx { course: &course, layout: &ua, now: 1_795_000_000_000.0, day: &day, dev: "a" };
+    for h in ["L", "R"] {
+        let (words, set, _) = hand_words(&st, &course, &ua, h);
+        assert!(words.len() >= 40, "{h}: {}", words.len());
+        assert!(words.iter().all(|w| w.chars().all(|c| set.contains(&c))));
+    }
+    let (added, skipped) = add_weak_words(&mut st, "П’ять, because сьогодні", Script::Ukrainian, cx.now);
+    assert_eq!((added, skipped), (vec!["п'ять".to_string(), "сьогодні".to_string()], vec!["because".to_string()]));
+    add_weak_words(&mut st, "because", Script::Latin, cx.now);
+    let names = |v: Vec<WeakWord>| v.into_iter().map(|x| x.w).collect::<BTreeSet<_>>();
+    assert_eq!(names(weak_words(&st, &cx)), ["п'ять".to_string(), "сьогодні".to_string()].into());
+    let en = resolve_course(&us);
+    assert_eq!(names(weak_words(&st, &Ctx { course: &en, layout: &us, ..cx })), ["because".to_string()].into());
+    // weak keys and "real words with these keys" stay in the alphabet, capitals too
+    let kb = st.keys_by_dev.entry("a".into()).or_default();
+    for c in ['q', 'ї', 'Щ'] {
+        kb.insert(key_field(c), [5.0, 5.0]);
+    }
+    let mut x = 7u64;
+    let mut rng = move || { x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (x >> 33) as f64 / (1u64 << 31) as f64 };
+    let t = weak_drill(&st, &course, 40, &mut rng);
+    assert!(!t.contains('q') && t.contains('ї') && t.contains('Щ') && t.chars().all(|c| ua.has(c)), "{t}");
+    st.settings.pick_keys = "qщ".into();
+    st.settings.pick_mode = "focus".into();
+    let t = pick_drill(&st, &course, 20, &mut rng);
+    assert!(t.contains('щ') && !t.contains('q'), "{t}");
+    assert!(!content_for(Script::Ukrainian).library.is_empty());
 }

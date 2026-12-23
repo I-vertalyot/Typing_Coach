@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use typing_core::content::Lesson;
 use typing_core::course::resolve_course;
-use typing_core::layout::Layout;
-use typing_core::progress::{self as pg, Ctx};
+use typing_core::layout::{script_of, Layout, Script};
+use typing_core::progress::Ctx;
 use typing_core::state::{merge, State};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
@@ -133,6 +133,10 @@ pub fn apply_layout() {
         let id = if a.state.settings.layout.is_empty() { guess_layout() } else { a.state.settings.layout.clone() };
         if a.layout.id != id || a.course.is_empty() {
             a.layout = Layout::build(&id);
+            let latin = &a.state.settings.latin_layout;
+            if a.layout.script() == Script::Ukrainian && !latin.is_empty() {
+                a.layout.latin = latin.clone();
+            }
             a.course = resolve_course(&a.layout);
         }
     });
@@ -140,7 +144,14 @@ pub fn apply_layout() {
 
 pub fn set_layout(id: &str) {
     let id = id.to_string();
-    set_setting(move |s| s.layout = id);
+    let before = with(|a| a.layout.id.clone());
+    set_setting(move |s| {
+        // remember the Latin layout: English texts keep using it
+        if script_of(&id) == Script::Ukrainian && script_of(&before) == Script::Latin {
+            s.latin_layout = before;
+        }
+        s.layout = id;
+    });
 }
 
 pub fn apply_settings() {
@@ -684,8 +695,4 @@ pub fn ctx_now<R>(f: impl FnOnce(&State, &Ctx) -> R) -> R {
         let cx = Ctx { course: &a.course, layout: &a.layout, now: now(), day: &day_key, dev: &a.dev };
         f(&a.state, &cx)
     })
-}
-
-pub fn weak_keys(n: usize) -> Vec<pg::WeakKey> {
-    with(|a| pg::weak_keys(&a.state, n))
 }

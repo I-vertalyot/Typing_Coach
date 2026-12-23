@@ -8,21 +8,25 @@ use crate::widgets::Keyboard;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
-use typing_core::content::content;
-use typing_core::layout::is_dead;
+use typing_core::content::content_for;
+use typing_core::layout::{is_dead, plain_char, Script};
 use typing_core::progress as pg;
 use web_sys::Element;
 
 pub fn render_pick_keys(view: &Element) {
     let (layout, picked, mode, course) = with(|a| (a.layout.clone(), a.state.settings.pick_keys.chars().collect::<BTreeSet<char>>(), a.state.settings.pick_mode.clone(), a.course.clone()));
+    // keys of the other alphabet stay saved, but are not shown
+    let script = layout.script();
+    let (picked, others): (BTreeSet<char>, BTreeSet<char>) = picked.into_iter().partition(|c| script.fits(*c));
+    let others: String = others.into_iter().collect();
     let picked = Rc::new(RefCell::new(picked));
     let mode = Rc::new(RefCell::new(mode));
     let words_all: Rc<Vec<String>> = Rc::new({
         let mut s: BTreeSet<String> = pg::dictionary(&course).into_iter().collect();
-        s.extend(content().hand_words.iter().cloned());
-        s.into_iter().filter(|w| w.len() > 1).collect()
+        s.extend(content_for(script).hand_words.iter().cloned());
+        s.into_iter().filter(|w| w.chars().count() > 1).collect()
     });
-    let input = h("input").id("pick-input").cls("input").attr("type", "text").attr("maxlength", "40").attr("autocomplete", "off").attr("spellcheck", "false").attr("placeholder", "For example: qzxp").value(&picked.borrow().iter().collect::<String>());
+    let input = h("input").id("pick-input").cls("input").attr("type", "text").attr("maxlength", "40").attr("autocomplete", "off").attr("spellcheck", "false").attr("placeholder", if script == Script::Ukrainian { "For example: їєґщ" } else { "For example: qzxp" }).value(&picked.borrow().iter().collect::<String>());
     let start_btn = h("button").cls("btn primary big").attr("type", "button").child(icon("play")).txt("Start").click(|| start_drill("pick"));
     let info = h("p").cls("small muted");
     let kb_cell: Rc<RefCell<Option<Rc<Keyboard>>>> = Rc::new(RefCell::new(None));
@@ -32,7 +36,7 @@ pub fn render_pick_keys(view: &Element) {
             let p = picked.borrow().clone();
             let s: String = p.iter().collect();
             with(|a| {
-                a.state.settings.pick_keys = s.clone();
+                a.state.settings.pick_keys = format!("{s}{others}");
                 a.state.settings.pick_mode = mode.borrow().clone();
                 a.state.settings_at = now();
             });
@@ -95,7 +99,7 @@ pub fn render_pick_keys(view: &Element) {
             {
                 let mut p = picked.borrow_mut();
                 p.clear();
-                for c in v.chars() {
+                for c in v.chars().map(plain_char) {
                     if c != ' ' && lay.has(c) {
                         p.insert(c);
                     }
@@ -125,14 +129,21 @@ pub fn render_pick_keys(view: &Element) {
         })
     };
     let qwertz = layout.id == "cz" || layout.id == "de";
-    let hand = |hd: &str| ('a'..='z').filter(|c| layout.hand_of(*c) == Some(hd)).collect::<String>();
-    let weak: String = with(|a| pg::weak_keys(&a.state, 6)).iter().flat_map(|k| k.c.to_lowercase()).filter(|c| *c != ' ').collect();
+    let hand = |hd: &str| script.alphabet().chars().filter(|c| layout.hand_of(*c) == Some(hd)).collect::<String>();
+    let weak: String = with(|a| pg::weak_keys_in(&a.state, script, 6)).iter().flat_map(|k| k.c.to_lowercase()).filter(|c| *c != ' ').collect();
+    let rows: [&str; 3] = if script == Script::Ukrainian {
+        ["фівапролджє", "йцукенгшщзхї", "ячсмитьбю"]
+    } else if qwertz {
+        ["asdfghjkl", "qwertzuiop", "yxcvbnm"]
+    } else {
+        ["asdfghjkl", "qwertyuiop", "zxcvbnm"]
+    };
     let ideas = h("div")
         .cls("ideas")
         .child(h("span").cls("small muted").txt("Quick choice:"))
-        .child(quick("Home row", "asdfghjkl".into()))
-        .child(quick("Top row", if qwertz { "qwertzuiop".into() } else { "qwertyuiop".into() }))
-        .child(quick("Bottom row", if qwertz { "yxcvbnm".into() } else { "zxcvbnm".into() }))
+        .child(quick("Home row", rows[0].into()))
+        .child(quick("Top row", rows[1].into()))
+        .child(quick("Bottom row", rows[2].into()))
         .child(quick("Left hand", hand("L")))
         .child(quick("Right hand", hand("R")))
         .opt((!weak.is_empty()).then(|| quick("My weak keys", weak.clone())))

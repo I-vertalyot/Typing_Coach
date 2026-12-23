@@ -7,9 +7,9 @@ use unicode_normalization::UnicodeNormalization;
 /// keyboard characters, white space collapses, and accents are dropped where the layout lacks them.
 pub fn clean_text(text: &str, layout: Option<&Layout>) -> String {
     let mut s = String::with_capacity(text.len());
-    for ch in text.chars() {
+    for ch in text.nfc() {
         match ch {
-            '‘' | '’' | '‚' | '‛' | '′' | '´' => s.push('\''),
+            '‘' | '’' | '‚' | '‛' | '′' | '´' | '\u{02bc}' => s.push('\''),
             '“' | '”' | '„' | '‟' | '″' | '«' | '»' => s.push('"'),
             '\u{2010}'..='\u{2015}' | '−' => s.push('-'),
             '…' => s.push_str("..."),

@@ -204,6 +204,62 @@ async function main() {
     ok((await page.textContent('#toast')).includes('Czech'), 'layout changed');
     await go(page, '#lesson-14'); await page.waitForSelector('.lesson-grid');
     ok((await page.textContent('.lesson-intro')).includes('ě'), 'Czech number row lesson');
+    // the Ukrainian layout: its own course, words and keyboard; English texts still work
+    {
+      const { ctx, page } = await newPage();
+      // like a real Mac key: the character of the input source plus the physical key
+      const press = (key, code, shiftKey = false) => page.evaluate(([key, code, shiftKey]) => document.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey, bubbles: true, cancelable: true })), [key, code, shiftKey]);
+      await go(page, '#options'); await page.waitForSelector('.options');
+      await page.selectOption('#opt-layout', 'ua');
+      ok((await page.textContent('#toast')).includes('Ukrainian'), 'Ukrainian layout chosen');
+      await page.keyboard.press('Escape');
+      await go(page, '#practice'); await page.waitForSelector('.drills');
+      ok((await page.textContent('.drills')).includes('Common Ukrainian words') && !(await page.textContent('.drills')).includes('English'), 'Ukrainian drills');
+      ok((await page.textContent('#static-lessons')).includes('Everyday Ukrainian'), 'Ukrainian static lessons');
+      await go(page, '#learn'); await page.waitForSelector('.lessons');
+      ok(await page.$$eval('.lesson-row', r => r.length) === 16 && (await page.textContent('.lessons')).includes('Й, Ц, Щ and З'), 'Ukrainian course with 16 lessons');
+      await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
+      ok(await page.$$eval('.lesson-main .key.is-new', k => k.length) === 8, '8 new keys in lesson 1');
+      await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
+      ok(await page.$('.key.next[data-code="KeyF"]'), 'А is on the F key');
+      ok(await page.$eval('.tt-text', e => e.scrollHeight <= e.clientHeight + 1), 'the typing line is not cut off');
+      await press('f', 'KeyF');
+      ok((await page.textContent('.layout-banner:not([hidden])')).includes('Switch it to Ukrainian'), 'says that the Mac still types English');
+      await press('а', 'KeyF');
+      ok(!(await page.isVisible('.layout-banner')), 'the message goes away with the first Ukrainian letter');
+      for (const c of (await chars(page)).slice(1)) await press(c, '');
+      await page.waitForSelector('.result:not([hidden])');
+      const st = await state(page);
+      ok(st.lessons['ua-home-row'] && !st.lessons['home-row'], 'Ukrainian lessons have their own progress');
+      // the Mac's apostrophe ʼ counts as '
+      await go(page, '#lesson-10'); await page.waitForSelector('.lesson-grid');
+      await page.click('.ex-btn >> nth=2'); await page.waitForSelector('.tt-inner');
+      const t = await chars(page);
+      const at = t.indexOf("'");
+      for (const c of t.slice(0, at)) await press(c, '');
+      ok(await page.$('.key.next[data-code="Backslash"]'), 'the apostrophe key is lit');
+      await press('\u02bc', 'Backslash');
+      ok(await page.$$eval('.ch.done', e => e.length) === at + 1, 'the Mac apostrophe is accepted');
+      for (const k of ['common', 'left', 'right', 'known']) {
+        await go(page, '#learn'); await go(page, '#practice'); await page.waitForSelector('.drills');
+        const sel = { common: '.drill:has-text("Common Ukrainian words") button:has-text("Start")', known: '.drill:has-text("Words with") button:has-text("Start")', left: 'button:has-text("Left hand")', right: 'button:has-text("Right hand")' }[k];
+        await page.click(sel); await page.waitForSelector('.tt-inner');
+        const d = await chars(page);
+        ok(/^[а-яіїєґ' ]+$/.test(d) && d.split(' ').length >= 15, k + ' drill is Ukrainian: ' + d.slice(0, 50));
+      }
+      await go(page, '#learn'); await go(page, '#keys'); await page.waitForSelector('.pick');
+      await page.click('.ideas .chip:has-text("Top row")');
+      ok(await page.inputValue('#pick-input') === [...'йцукенгшщзхї'].sort().join(''), 'Choose keys: Ukrainian top row');
+      // your own English text keeps the English keyboard
+      const s2 = await state(page);
+      s2.texts = { e1: { title: 'English one', body: 'Hello there, my friend.', updatedAt: 1 } };
+      await page.evaluate(s => window.wasmBindings.ttSetState(s), JSON.stringify(s2));
+      await go(page, '#practice'); await page.waitForSelector('.my-texts');
+      await page.click('.my-texts .text-row .btn.primary'); await page.waitForSelector('.tt-inner');
+      ok((await chars(page)) === 'Hello there, my friend.' && (await page.textContent('.key[data-code="KeyF"]')) === 'F', 'an English text shows the English keyboard');
+      ok(page.errors.length === 0, 'no errors ' + page.errors.join(' | '));
+      await ctx.close();
+    }
     // restore a backup from the web version
     await go(page, '#options'); await page.waitForSelector('.options');
     await page.click('text=Restore a backup');

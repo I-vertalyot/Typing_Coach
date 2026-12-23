@@ -1,6 +1,6 @@
 //! The course for one keyboard layout, and which characters a learner knows.
 
-use crate::content::{content, Exercise, Lesson};
+use crate::content::{content_for, Exercise, Lesson};
 use crate::layout::{is_dead, Layout};
 use std::collections::BTreeSet;
 
@@ -51,7 +51,8 @@ pub fn allowed_chars(course: &[Lesson], up_to: isize) -> BTreeSet<char> {
 
 /// The course with the number-row lessons filled in for this layout.
 pub fn resolve_course(layout: &Layout) -> Vec<Lesson> {
-    let mut course: Vec<Lesson> = content().course.clone();
+    let content = content_for(layout.script());
+    let mut course: Vec<Lesson> = content.course.clone();
     let layer = num_row_layer(layout);
     let czech_top = layer.iter().any(|x| !x.shift);
     for idx in 0..course.len() {
@@ -77,7 +78,7 @@ pub fn resolve_course(layout: &Layout) -> Vec<Lesson> {
         let sentences = |k: usize| {
             let mut seen: Vec<String> = vec![];
             for c in &syms {
-                let list: Vec<&String> = content().symbol_sentences.get(&c.to_string()).map(|v| v.iter().filter(|t| fits(t)).collect()).unwrap_or_default();
+                let list: Vec<&String> = content.symbol_sentences.get(&c.to_string()).map(|v| v.iter().filter(|t| fits(t)).collect()).unwrap_or_default();
                 if list.is_empty() {
                     continue;
                 }

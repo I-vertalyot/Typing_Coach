@@ -1,6 +1,7 @@
 //! Lesson content: the course, word lists and the fixed (static) lessons.
 //! The data lives in `data/content.json` (exported from the original app by `export-content.js`).
 
+use crate::layout::Script;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -66,7 +67,26 @@ pub struct Content {
 
 static CONTENT: OnceLock<Content> = OnceLock::new();
 
-/// All built-in content (parsed once).
+static CONTENT_UA: OnceLock<Content> = OnceLock::new();
+
+/// The Ukrainian course, words and static lessons.
+pub fn content_ua() -> &'static Content {
+    CONTENT_UA.get_or_init(|| serde_json::from_str(include_str!("../data/content-ua.json")).expect("content-ua.json"))
+}
+
+pub fn content_for(script: Script) -> &'static Content {
+    match script {
+        Script::Latin => content(),
+        Script::Ukrainian => content_ua(),
+    }
+}
+
+/// Which alphabet a course teaches.
+pub fn course_script(course: &[Lesson]) -> Script {
+    if course.first().is_some_and(|l| l.id.starts_with("ua-")) { Script::Ukrainian } else { Script::Latin }
+}
+
+/// The built-in English content (parsed once).
 pub fn content() -> &'static Content {
     CONTENT.get_or_init(|| serde_json::from_str(include_str!("../data/content.json")).expect("content.json"))
 }

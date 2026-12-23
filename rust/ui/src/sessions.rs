@@ -4,11 +4,12 @@ use crate::app::{self, go, rnd, save_state, with, with_cx, DRILL_TIMES};
 use crate::dom::*;
 use crate::typing::{self, Action, Outcome, Sess};
 use std::collections::BTreeSet;
-use typing_core::content::{content, LibraryLesson};
+use typing_core::content::{content_for, LibraryLesson};
 use typing_core::course::allowed_chars;
 use typing_core::drills::make_drill;
 use typing_core::progress::{self as pg, SessionStats};
-use typing_core::state::{ExRec, Text};
+use typing_core::layout::Script;
+use typing_core::state::{ExRec, State, Text};
 use typing_core::text::round1;
 
 fn uid(prefix: &str) -> String {
@@ -229,10 +230,28 @@ pub fn start_text(t: Text, pi: Option<usize>) {
 
 // ───────────── Quick drills ─────────────
 
+/// The learned words of one alphabet.
+pub fn learned_words(st: &State, script: Script) -> Vec<String> {
+    pg::learned_list(st).into_iter().filter(|w| w.chars().all(|c| script.fits(c))).collect()
+}
+
+/// List sizes for the common-words drill (the Ukrainian list is shorter).
+pub fn common_sizes() -> Vec<usize> {
+    let len = with(|a| content_for(a.layout.script()).common.len());
+    [50, 100, 200, 500, 1000].into_iter().filter(|n| *n <= len).collect()
+}
+
+pub fn common_title() -> &'static str {
+    if with(|a| a.layout.script()) == Script::Ukrainian { "Common Ukrainian words" } else { "Common English words" }
+}
+
 pub fn common_count() -> usize {
     let c = with(|a| a.state.settings.common_count) as usize;
-    if [50, 100, 200, 500, 1000].contains(&c) {
+    let sizes = common_sizes();
+    if sizes.contains(&c) {
         c
+    } else if c == 1000 {
+        *sizes.last().unwrap_or(&200)
     } else {
         200
     }
@@ -242,24 +261,24 @@ pub fn start_drill(kind: &str) {
     let secs = with(|a| a.state.settings.drill_time);
     let n = if secs > 0.0 { (secs / 60.0 * 90.0).ceil() as usize + 10 } else { 18 };
     let mut r = rnd;
-    let common_n = common_count();
+    let (common_n, common_name) = (common_count(), common_title());
     let (text, title) = app::ctx_now(|st, cx| {
         let learned = allowed_chars(cx.course, pg::learned_index(st, cx.course));
         match kind {
             "learned" => {
-                let lw = pg::learned_list(st);
-                let allowed: BTreeSet<char> = " abcdefghijklmnopqrstuvwxyz".chars().collect();
+                let lw = learned_words(st, cx.layout.script());
+                let allowed: BTreeSet<char> = " '".chars().chain(cx.layout.script().alphabet().chars()).collect();
                 (make_drill(&lw, &allowed, &[], n, &mut r), "Strong learned words".to_string())
             }
             "weakwords" => (pg::weak_words_drill(st, cx, n, secs > 0.0, &mut r), "Weak words".to_string()),
             "weak" => {
-                let keys: BTreeSet<char> = pg::weak_keys(st, 6).iter().flat_map(|k| k.c.to_lowercase()).collect();
+                let keys: BTreeSet<char> = pg::weak_keys_in(st, cx.layout.script(), 6).iter().flat_map(|k| k.c.to_lowercase()).collect();
                 let label = keys.iter().map(|c| c.to_uppercase().to_string()).collect::<Vec<_>>().join(" ");
                 (pg::weak_drill(st, cx.course, n, &mut r), format!("Weak keys: {label}"))
             }
             "known" => (make_drill(&pg::dictionary(cx.course), &learned, &[], n, &mut r), "Words with keys you know".to_string()),
             "pick" => {
-                let label = st.settings.pick_keys.chars().map(|c| c.to_uppercase().to_string()).collect::<Vec<_>>().join(" ");
+                let label = st.settings.pick_keys.chars().filter(|c| cx.layout.script().fits(*c)).map(|c| c.to_uppercase().to_string()).collect::<Vec<_>>().join(" ");
                 (pg::pick_drill(st, cx.course, n, &mut r), format!("Your keys: {label}"))
             }
             "left" | "right" => {
@@ -278,8 +297,8 @@ pub fn start_drill(kind: &str) {
             }
             _ => {
                 let c = common_n;
-                let words: Vec<String> = content().common.iter().take(c).cloned().collect();
-                (make_drill(&words, &allowed_chars(cx.course, 12), &[], n, &mut r), format!("Common English words (top {c})"))
+                let words: Vec<String> = content_for(cx.layout.script()).common.iter().take(c).cloned().collect();
+                (make_drill(&words, &allowed_chars(cx.course, 12), &[], n, &mut r), format!("{common_name} (top {c})"))
             }
         }
     });

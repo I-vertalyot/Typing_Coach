@@ -3,13 +3,14 @@
 use crate::app::{ctx_now, go, render, save_state, set_setting, with, Editing};
 use crate::dom::*;
 use crate::learn::{today_pill, DONE_TITLE};
-use crate::sessions::{common_count, start_drill, start_library, start_text, text_parts};
+use crate::sessions::{common_count, common_sizes, common_title, start_drill, start_library, start_text, text_parts};
 use crate::typing::fmt_kpm;
 use crate::widgets::menu_button;
 use std::collections::BTreeSet;
 use typing_core::content::LibraryLesson;
 use typing_core::course::allowed_chars;
 use typing_core::progress::{self as pg, LEARN_DAYS, LEARN_RUN, MY_GROUP};
+use typing_core::layout::Script;
 use typing_core::state::Text;
 use typing_core::text::count_words;
 use web_sys::Element;
@@ -25,7 +26,7 @@ pub fn length_picker(align_left: bool) -> El {
 }
 
 fn common_picker() -> El {
-    let opts: Vec<(f64, String)> = [50, 100, 200, 500, 1000].iter().map(|n| (*n as f64, format!("Top {n}"))).collect();
+    let opts: Vec<(f64, String)> = common_sizes().iter().map(|n| (*n as f64, format!("Top {n}"))).collect();
     menu_button("common", "Words", &opts, common_count() as f64, true, |v| {
         set_setting(|s| s.common_count = v);
         render();
@@ -60,7 +61,7 @@ pub fn render_practice(view: &Element) {
     let done = ctx_now(|st, cx| pg::done_today_set(st, cx));
     let (weak, learned, has_keys, has_words, pick_keys, ww_all, lw) = with(|a| {
         let learned = allowed_chars(&a.course, pg::learned_index(&a.state, &a.course));
-        (pg::weak_keys(&a.state, 5), learned, pg::has_key_stats(&a.state), pg::has_word_stats(&a.state), a.state.settings.pick_keys.clone(), a.ww_show_all, pg::learned_list(&a.state))
+        (pg::weak_keys_in(&a.state, a.layout.script(), 5), learned, pg::has_key_stats(&a.state), pg::has_word_stats(&a.state), a.state.settings.pick_keys.chars().filter(|c| a.layout.script().fits(*c)).collect::<String>(), a.ww_show_all, crate::sessions::learned_words(&a.state, a.layout.script()))
     });
     let mut wrap = h("div").cls("wrap practice").child(h("header").cls("page-head").child(h("h1").cls("display").txt("Practice")).child(h("p").cls("lede").txt("Train your weak keys and words, type static lessons, or type your own texts.")));
 
@@ -107,7 +108,7 @@ pub fn render_practice(view: &Element) {
         .child(drill_card("Your weak keys", weak_body, (!weak.is_empty()).then_some("weak"), has_keys.then(|| reset_keys_button("Reset")), "drill|weak", &done))
         .child(drill_card("Words with keys you know", h("span").cls("muted small").txt(&known_label), Some("known"), None, "drill|known", &done))
         .child(drill_card(
-            "Common English words",
+            common_title(),
             h("div").cls("common-body").child(h("span").cls("muted small").txt(&format!("The {} most common words.", common_count()))).child(common_picker()),
             Some("common"),
             None,
@@ -182,7 +183,7 @@ fn remove_weak_word(w: &str) {
 }
 
 fn add_weak_words() {
-    let input = h("textarea").id("ww-input").cls("input area").attr("rows", "3").attr("placeholder", "For example: because, through, which");
+    let input = h("textarea").id("ww-input").cls("input area").attr("rows", "3").attr("placeholder", if with(|a| a.layout.script()) == Script::Ukrainian { "Наприклад: пам'ять, сьогодні, будь" } else { "For example: because, through, which" });
     let body = h("div")
         .child(h("p").cls("muted").txt("Write the words you want to practice, separated by spaces or commas. They stay in Your weak words until you learn them."))
         .child(h("label").attr("for", "ww-input").cls("visually-hidden").txt("Words"))
@@ -193,7 +194,7 @@ fn add_weak_words() {
         if val.trim().is_empty() {
             return;
         }
-        let (added, skipped) = with(|a| pg::add_weak_words(&mut a.state, &val, now()));
+        let (added, skipped) = with(|a| pg::add_weak_words(&mut a.state, &val, a.layout.script(), now()));
         save_state();
         let mut msg = if added.is_empty() {
             "These words are already in Your weak words.".to_string()
@@ -201,7 +202,7 @@ fn add_weak_words() {
             format!("Added {} {} to Your weak words.", added.len(), if added.len() == 1 { "word" } else { "words" })
         };
         if !skipped.is_empty() {
-            msg.push_str(&format!(" Skipped: {} (use only the letters a to z).", skipped.iter().take(5).cloned().collect::<Vec<_>>().join(", ")));
+            msg.push_str(&format!(" Skipped: {} ({}).", skipped.iter().take(5).cloned().collect::<Vec<_>>().join(", "), if with(|a| a.layout.script()) == Script::Ukrainian { "use only Ukrainian letters" } else { "use only the letters a to z" }));
         }
         toast(&msg);
         render();
@@ -283,7 +284,7 @@ fn static_lessons_block(done: &BTreeSet<String>) -> El {
             None => groups.push((l.group.clone(), vec![l])),
         }
     }
-    let builtin: BTreeSet<String> = typing_core::content::content().library.iter().map(|l| l.id.clone()).collect();
+    let builtin: BTreeSet<String> = typing_core::content::content().library.iter().chain(&typing_core::content::content_ua().library).map(|l| l.id.clone()).collect();
     for (name, items) in groups {
         let rows = items.into_iter().map(|l| {
             let info = with(|a| pg::lib_info(&a.state, &l, &layout));
@@ -487,7 +488,7 @@ fn my_texts(done: &BTreeSet<String>) -> El {
         mine = mine.child(
             h("div")
                 .cls("panel empty")
-                .child(h("p").txt("Add any English text you want to practice: an email you need to write, a song you like, or notes from work."))
+                .child(h("p").txt("Add any text you want to practice: an email you need to write, a song you like, or notes from work."))
                 .child(h("button").cls("btn ghost").attr("type", "button").child(icon("plus")).txt("Add your first text").click(open)),
         );
     }

@@ -28,6 +28,8 @@ pub struct Settings {
     pub show_today: bool,
     /// Look for a newer build when the Mac app opens.
     pub check_updates: bool,
+    /// The layout for Latin texts while the Ukrainian one is chosen.
+    pub latin_layout: String,
 }
 
 impl Default for Settings {
@@ -51,6 +53,7 @@ impl Default for Settings {
             metronome: 0.0,
             show_today: true,
             check_updates: true,
+            latin_layout: String::new(),
         }
     }
 }
