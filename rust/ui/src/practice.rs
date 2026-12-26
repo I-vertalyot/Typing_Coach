@@ -63,7 +63,7 @@ pub fn render_practice(view: &Element) {
         let learned = allowed_chars(&a.course, pg::learned_index(&a.state, &a.course));
         (pg::weak_keys_in(&a.state, a.layout.script(), 5), learned, pg::has_key_stats(&a.state), pg::has_word_stats(&a.state), a.state.settings.pick_keys.chars().filter(|c| a.layout.script().fits(*c)).collect::<String>(), a.ww_show_all, crate::sessions::learned_words(&a.state, a.layout.script()))
     });
-    let mut wrap = h("div").cls("wrap practice").child(h("header").cls("page-head").child(h("h1").cls("display").txt("Practice")).child(h("p").cls("lede").txt("Train your weak keys and words, type static lessons, or type your own texts.")));
+    let mut wrap = h("div").cls("wrap practice").child(h("header").cls("page-head").child(h("h1").cls("display").txt("Practice")));
 
     let weak_body = if weak.is_empty() {
         h("span").cls("muted small").txt("Type a few lessons first. Then your weakest keys appear here.")
