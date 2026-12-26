@@ -465,6 +465,7 @@ pub fn reset_today() {
             save_state();
             toast("Today’s progress is reset.");
             render();
+            crate::app::render_today_chip();
         },
     );
 }

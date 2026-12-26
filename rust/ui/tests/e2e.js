@@ -89,6 +89,7 @@ async function main() {
     ok(await page.$('.ch.done'), 'typed character marked');
     await page.keyboard.type('x');
     ok(await page.$('.ch.slip'), 'a wrong key is marked, the cursor waits');
+    ok(await page.$eval('.ch.slip', e => { const p = document.createElement('i'); p.style.color = 'var(--mark)'; e.append(p); const m = getComputedStyle(p).color; p.remove(); const s = getComputedStyle(e); return s.color === m && s.textDecorationLine === 'none'; }), 'the mistake is orange, without a wavy line');
     await typeAll(page);
     ok((await page.textContent('.result')).includes('keys per minute'), 'result in keys per minute');
     const st = await state(page);
