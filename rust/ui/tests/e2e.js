@@ -84,7 +84,7 @@ async function main() {
     const t = await chars(page);
     ok(t.startsWith('fff jjj'), 'exercise 1 text: ' + t.slice(0, 20));
     ok((await page.textContent('.ty-hint')).includes('left index finger'), 'hint names the finger');
-    ok(await page.$('.key.next[data-code="KeyF"]'), 'next key lit on the keyboard');
+    ok(await page.waitForSelector('.key.next[data-code="KeyF"]', { timeout: 3000 }).catch(() => null), 'next key lit on the keyboard');
     await page.keyboard.type('f');
     ok(await page.$('.ch.done'), 'typed character marked');
     await page.keyboard.type('x');
@@ -222,7 +222,7 @@ async function main() {
       await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
       ok(await page.$$eval('.lesson-main .key.is-new', k => k.length) === 8, '8 new keys in lesson 1');
       await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
-      ok(await page.$('.key.next[data-code="KeyF"]'), 'А is on the F key');
+      ok(await page.waitForSelector('.key.next[data-code="KeyF"]', { timeout: 3000 }).catch(() => null), 'А is on the F key');
       ok(await page.$eval('.tt-text', e => e.scrollHeight <= e.clientHeight + 1), 'the typing line is not cut off');
       await press('f', 'KeyF');
       ok((await page.textContent('.layout-banner:not([hidden])')).includes('Switch it to Ukrainian'), 'says that the Mac still types English');
@@ -238,7 +238,7 @@ async function main() {
       const t = await chars(page);
       const at = t.indexOf("'");
       for (const c of t.slice(0, at)) await press(c, '');
-      ok(await page.$('.key.next[data-code="Backslash"]'), 'the apostrophe key is lit');
+      ok(await page.waitForSelector('.key.next[data-code="Backslash"]', { timeout: 3000 }).catch(() => null), 'the apostrophe key is lit');
       await press('\u02bc', 'Backslash');
       ok(await page.$$eval('.ch.done', e => e.length) === at + 1, 'the Mac apostrophe is accepted');
       for (const k of ['common', 'left', 'right', 'known']) {
