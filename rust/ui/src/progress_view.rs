@@ -96,9 +96,10 @@ pub fn render_progress(view: &Element) {
                 })),
             ),
     );
-    // minutes per day, last 14 days
+    // minutes per training day (6:00 to 5:59), last 14 days
+    let noon = start_of_day(now()) + 6.0 * 3_600_000.0;
     let days: Vec<(f64, f64)> = (0..14).rev().map(|i| {
-        let t = now() - i as f64 * 86_400_000.0;
+        let t = noon - i as f64 * 86_400_000.0;
         (t, (daily.get(&day_key(t)).copied().unwrap_or(0.0) / 6.0).round() / 10.0)
     }).collect();
     wrap = wrap.child(h("section").cls("panel").child(h("h3").txt("Minutes per day")).child(h("p").cls("small muted").txt("Last 14 days")).child(bar_chart(BarOpts {

@@ -245,7 +245,7 @@ fn in_reset(st_resets: &Map<DayReset>, t: f64) -> bool {
 }
 
 /// "Reset today": drop today's results and start today's minutes from zero, on every device.
-/// `from` is today's local midnight, `now` the time of the reset.
+/// `from` is when today's training day began (6:00), `now` the time of the reset.
 pub fn reset_day(st: &mut State, day: &str, from: f64, now: f64) {
     let base: Map<f64> = st.daily_by_dev.iter().filter_map(|(dev, m)| m.get(day).map(|v| (dev.clone(), *v))).collect();
     st.day_resets.insert(day.to_string(), DayReset { from, at: now, base });

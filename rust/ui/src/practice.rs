@@ -20,9 +20,7 @@ fn uid(prefix: &str) -> String {
 }
 
 pub fn length_picker(align_left: bool) -> El {
-    let v = with(|a| a.state.settings.drill_time);
-    let opts: Vec<(f64, String)> = crate::app::DRILL_TIMES.iter().map(|(v, l)| (*v, l.to_string())).collect();
-    menu_button(if align_left { "length-left" } else { "length-right" }, "Timer", &opts, v, align_left, crate::app::pick_timer)
+    crate::app::timer_menu(if align_left { "length-left" } else { "length-right" }, align_left)
 }
 
 fn common_picker() -> El {

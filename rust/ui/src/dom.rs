@@ -22,16 +22,30 @@ pub fn perf_now() -> f64 {
     window().performance().map(|p| p.now()).unwrap_or_else(now)
 }
 
-/// Local day key "YYYY-MM-DD" of a time in ms.
-pub fn day_key(ms: f64) -> String {
+/// A training day runs from 6:00:00 to 5:59:59 the next morning, local time.
+pub const DAY_START_HOUR: u32 = 6;
+
+/// The calendar date a training day belongs to: at 1:30 at night it is still yesterday.
+fn training_date(ms: f64) -> js_sys::Date {
     let d = js_sys::Date::new(&JsValue::from_f64(ms));
+    if d.get_hours() < DAY_START_HOUR {
+        // the date first, at noon, so that a clock change at night cannot move it
+        d.set_hours(12);
+        d.set_date(d.get_date() - 1);
+    }
+    d
+}
+
+/// Training day key "YYYY-MM-DD" of a time in ms.
+pub fn day_key(ms: f64) -> String {
+    let d = training_date(ms);
     format!("{:04}-{:02}-{:02}", d.get_full_year(), d.get_month() + 1, d.get_date())
 }
 
-/// Local midnight of the day of `ms`.
+/// When the training day of `ms` began (6:00 local time).
 pub fn start_of_day(ms: f64) -> f64 {
-    let d = js_sys::Date::new(&JsValue::from_f64(ms));
-    d.set_hours(0);
+    let d = training_date(ms);
+    d.set_hours(DAY_START_HOUR);
     d.set_minutes(0);
     d.set_seconds(0);
     d.set_milliseconds(0);

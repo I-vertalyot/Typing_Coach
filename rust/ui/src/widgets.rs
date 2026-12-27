@@ -395,7 +395,21 @@ pub fn bar_chart(o: BarOpts) -> El {
 
 /// A button that opens a small menu of choices (timer, word count, metronome).
 pub fn menu_button(id: &str, label: &str, options: &[(f64, String)], value: f64, align_left: bool, on_pick: impl Fn(f64) + 'static) -> El {
-    let cur = options.iter().find(|o| o.0 == value).unwrap_or(&options[0]).1.clone();
+    menu_button_step(id, label, options, value, align_left, None, on_pick)
+}
+
+/// A − / + row in a menu: steps of `by` from 0 to `max`.
+#[derive(Clone, Copy)]
+pub struct Step {
+    pub by: f64,
+    pub max: f64,
+    pub label: fn(f64) -> String,
+}
+
+/// The same, with an optional − / + row. The new value is used when the menu closes.
+pub fn menu_button_step(id: &str, label: &str, options: &[(f64, String)], value: f64, align_left: bool, step: Option<Step>, on_pick: impl Fn(f64) + 'static) -> El {
+    let cur = options.iter().find(|o| o.0 == value).map(|o| o.1.clone()).unwrap_or_else(|| step.map(|s| (s.label)(value)).unwrap_or_else(|| options[0].1.clone()));
+    let stepped = Rc::new(std::cell::Cell::new(value));
     let pop_id = format!("menu-pop-{id}");
     let btn = h("button")
         .attr("type", "button")
@@ -409,8 +423,9 @@ pub fn menu_button(id: &str, label: &str, options: &[(f64, String)], value: f64,
     let pop = h("div").cls(if align_left { "len-pop left" } else { "len-pop" }).id(&pop_id).attr("role", "listbox").attr("aria-label", label).hidden(true);
     let wrap = h("div").cls("length-wrap");
     let outside: Rc<RefCell<Option<Closure<dyn FnMut(Event)>>>> = Rc::new(RefCell::new(None));
+    let on_pick: Rc<dyn Fn(f64)> = Rc::new(on_pick);
     let close: Rc<dyn Fn(bool)> = {
-        let (pop, btn, outside) = (pop.0.clone(), btn.0.clone(), outside.clone());
+        let (pop, btn, outside, stepped, on_pick) = (pop.0.clone(), btn.0.clone(), outside.clone(), stepped.clone(), on_pick.clone());
         Rc::new(move |focus_btn: bool| {
             set_hidden(&pop, true);
             let _ = btn.set_attribute("aria-expanded", "false");
@@ -420,13 +435,39 @@ pub fn menu_button(id: &str, label: &str, options: &[(f64, String)], value: f64,
             if focus_btn {
                 focus(&btn);
             }
+            let v = stepped.replace(value);
+            if v != value {
+                on_pick(v);
+            }
         })
     };
-    let on_pick = Rc::new(on_pick);
+    // − 1:30 min +
+    let mut step_keys: Option<Rc<dyn Fn(f64)>> = None;
+    if let Some(s) = step {
+        let show = h("strong").cls("step-val").attr("aria-live", "polite").txt(&(s.label)(value));
+        let go: Rc<dyn Fn(f64)> = {
+            let (show, btn, stepped) = (show.0.clone(), btn.0.clone(), stepped.clone());
+            Rc::new(move |dir: f64| {
+                let v = (((stepped.get() / s.by).round() + dir) * s.by).clamp(0.0, s.max);
+                stepped.set(v);
+                let text = (s.label)(v);
+                set_text(&show, &text);
+                if let Ok(Some(b)) = btn.query_selector("strong") {
+                    set_text(&b, &text);
+                }
+            })
+        };
+        let side = |sign: &str, name: &str, dir: f64| {
+            let go = go.clone();
+            h("button").attr("type", "button").cls("step-btn").attr("aria-label", name).attr("title", name).txt(sign).click(move || go(dir))
+        };
+        let _ = pop.0.append_child(&h("div").cls("step-row").attr("role", "group").attr("aria-label", label).child(side("−", "30 seconds less", -1.0)).child(show).child(side("+", "30 seconds more", 1.0)).0);
+        step_keys = Some(go);
+    }
     let mut opts: Vec<Element> = vec![];
     for (v, text) in options {
         let on = *v == value;
-        let (close, on_pick, v) = (close.clone(), on_pick.clone(), *v);
+        let (close, on_pick, stepped, v) = (close.clone(), on_pick.clone(), stepped.clone(), *v);
         let b = h("button")
             .attr("type", "button")
             .cls(if on { "len-opt on" } else { "len-opt" })
@@ -435,6 +476,7 @@ pub fn menu_button(id: &str, label: &str, options: &[(f64, String)], value: f64,
             .child(h("span").cls("len-check").attr("aria-hidden", "true").txt(if on { "✓" } else { "" }))
             .txt(text)
             .click(move || {
+                stepped.set(value);
                 close(false);
                 on_pick(v);
             });
@@ -486,6 +528,12 @@ pub fn menu_button(id: &str, label: &str, options: &[(f64, String)], value: f64,
                 "ArrowUp" => {
                     e.prevent_default();
                     focus(&opts[i.map(|i| (i + n - 1) % n).unwrap_or(0)]);
+                }
+                "ArrowLeft" | "ArrowRight" if step_keys.is_some() => {
+                    e.prevent_default();
+                    if let Some(go) = &step_keys {
+                        go(if k.key() == "ArrowRight" { 1.0 } else { -1.0 });
+                    }
                 }
                 "Tab" => close(false),
                 _ => {}

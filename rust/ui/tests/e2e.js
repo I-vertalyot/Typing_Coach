@@ -27,12 +27,13 @@ async function main() {
   const srv = await serve();
   const URL = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch();
-  const newPage = async (init) => {
-    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  const newPage = async (init, time) => {
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, ...(time ? { timezoneId: 'Europe/Prague' } : {}) });
     if (init) await ctx.addInitScript(init);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     const page = await ctx.newPage();
     lastPage = page;
+    if (time) await page.clock.install({ time: new Date(time) });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(String(e)));
     page.on('console', m => { if (m.type() === 'error' && !/ERR_|net::|Failed to load/.test(m.text())) page.errors.push(m.text()); });
@@ -115,6 +116,25 @@ async function main() {
     ok(await page.$('.drill.done-today:has-text("Common English words")'), 'drill done today is marked');
     await page.click('.timer-btn'); await page.click('#menu-pop-timer .len-opt >> text=1 min');
     ok((await page.textContent('.timer-btn')).includes('1 min'), 'timer set from the top bar');
+    // half-minute steps
+    const val = () => page.textContent('#menu-pop-timer .step-val');
+    await page.click('.timer-btn');
+    await page.click('#menu-pop-timer .step-btn[aria-label="30 seconds more"]');
+    ok(await val() === '1:30 min' && await page.isVisible('#menu-pop-timer'), '+ adds 30 seconds and the menu stays open');
+    await page.keyboard.press('ArrowRight');
+    ok(await val() === '2 min', 'the right arrow key adds 30 seconds too');
+    await page.click('#menu-pop-timer .step-btn[aria-label="30 seconds less"]');
+    await page.click('h1');
+    ok((await state(page)).settings.drillTime === 90 && (await page.textContent('.timer-btn')).includes('1:30 min') && (await page.textContent('.view')).includes('1:30 min'), '1:30 is saved when the menu closes');
+    await page.click('.timer-btn');
+    for (let i = 0; i < 4; i++) await page.click('#menu-pop-timer .step-btn[aria-label="30 seconds less"]');
+    ok(await val() === 'Off', 'the smallest step is Off');
+    await page.click('#menu-pop-timer .step-btn[aria-label="30 seconds more"]');
+    ok(await val() === '0:30 min', 'then half a minute');
+    await page.click('.drill:has-text("Common English words") button:has-text("Start")'); await page.waitForSelector('.tt-inner');
+    ok((await page.textContent('.view')).includes('Timer 0:30 min'), 'Start right after the steps uses the new time');
+    await go(page, '#learn'); await go(page, '#practice'); await page.waitForSelector('.drills');
+    await page.click('.timer-btn'); await page.click('#menu-pop-timer .len-opt >> text=1 min');
     await page.click('.hand-card .btn >> text=Both hands'); await page.waitForSelector('.tt-inner');
     const w = (await chars(page)).split(' ');
     const L = (x) => /^[qwertasdfgzxcvb]+$/.test(x), R = (x) => /^[yuiophjklnm]+$/.test(x);
@@ -274,6 +294,60 @@ async function main() {
     await go(page, '#practice'); await page.waitForSelector('.my-texts');
     ok((await page.textContent('.my-texts')).includes('Web text'), 'restored text listed');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('Training day: 6:00 to 5:59');
+  {
+    const at = (h) => new Date('2026-12-22T' + h + '+01:00').getTime();
+    const hist = (id, t) => ({ id, t, k: 'drill', r: id, title: id, w: 30, a: 98, c: 100, d: 60 });
+    const { ctx, page } = await newPage(null, '2026-12-22T01:30:00+01:00');
+    await page.click('.drill:has-text("Common English words") button:has-text("Start")'); await page.waitForSelector('.tt-inner');
+    await page.keyboard.type('a'); await page.clock.runFor(3000);
+    await typeAll(page);
+    const days = Object.values((await state(page)).dailyByDev || {}).flatMap(m => Object.keys(m));
+    ok(days.length === 1 && days[0] === '2026-12-21', 'typing at 1:30 at night counts for the day before: ' + days);
+    await ctx.close();
+    const two = await newPage(null, '2026-12-22T05:59:50+01:00');
+    const marks = () => two.page.$$eval('.drill.done-today', e => e.map(x => x.textContent).join('|'));
+    await two.page.evaluate(s => window.wasmBindings.ttSetState(s), JSON.stringify({ history: [hist('common', at('05:59:00'))], dailyByDev: { x: { '2026-12-21': 65 } } }));
+    await go(two.page, '#learn'); await go(two.page, '#practice'); await two.page.clock.runFor(1000);
+    ok((await marks()).includes('Common English words') && (await two.page.textContent('.today-time')) === '1:05', '5:59 still belongs to the evening before');
+    await two.page.clock.runFor(12000);
+    ok(await marks() === '' && (await two.page.textContent('.today-time')) === '0:00', 'at 6:00 a new training day starts, also in an open app');
+    await two.page.evaluate(s => window.wasmBindings.ttSetState(s), JSON.stringify({ history: [hist('common', at('06:00:00'))] }));
+    await go(two.page, '#learn'); await go(two.page, '#practice'); await two.page.clock.runFor(1000);
+    ok((await marks()).includes('Common English words'), 'a result at 6:00:00 is in the new day');
+    ok(two.page.errors.length === 0, 'no errors ' + two.page.errors.join(' | '));
+    await two.ctx.close();
+  }
+
+  console.log('Own background images');
+  {
+    const { ctx, page } = await newPage();
+    const png = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 1500; const g = c.getContext('2d'); g.fillStyle = '#c40'; g.fillRect(0, 0, 3000, 1500); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+    const bg = () => page.$eval('#page-bg', e => e.style.backgroundImage);
+    await page.click('#opt-btn'); await page.waitForSelector('#bg-panel');
+    ok(await page.$('#bg-dots.on') && !await page.$('.has-bg'), 'the dots are standard');
+    await page.setInputFiles('#bg-file', { name: 'wall.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('.bg-item .bg-tile.on');
+    ok((await bg()).startsWith('url("data:image/jpeg') && await page.$('.has-bg') && await page.isVisible('#page-bg'), 'your image is behind the page');
+    ok(await page.evaluate(async () => { const i = new Image(); i.src = document.querySelector('#page-bg').style.backgroundImage.slice(5, -2); await i.decode(); return i.naturalWidth === 2560 && i.naturalHeight === 1280; }), 'a big image is made smaller');
+    await page.click('label:has(#opt-bgstrength-strong)');
+    ok(await page.$eval('#page-bg', e => e.style.getPropertyValue('--cover')) === '42%', 'image strength');
+    await page.setInputFiles('#bg-file', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('notes.txt'));
+    ok(await page.$$eval('.bg-item', e => e.length) === 1, 'a file that is not an image is refused');
+    ok(!JSON.stringify(await state(page)).includes('data:image'), 'images are not in the synced progress');
+    await page.waitForTimeout(300); await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await page.waitForSelector('.has-bg');
+    ok((await bg()).startsWith('url("data:image/jpeg'), 'the image is still there after a restart');
+    await page.click('#opt-btn'); await page.waitForSelector('.bg-item');
+    await page.click('#bg-dots'); ok(!await page.$('.has-bg') && await page.$('.bg-item'), 'back to the dots, the image stays in the list');
+    await page.click('.bg-item .bg-tile'); await page.click('.bg-x');
+    ok(!await page.$('.has-bg') && !await page.$('.bg-item'), 'a removed image is gone');
+    await page.waitForTimeout(200); await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await page.waitForTimeout(200);
+    ok(!await page.$('.has-bg'), 'also after a restart');
+    ok(page.errors.length === 0, 'no errors ' + page.errors.join(' | '));
     await ctx.close();
   }
 

@@ -1,6 +1,6 @@
 //! Starting exercises (lessons, drills, static lessons, your texts) and saving their results.
 
-use crate::app::{self, go, rnd, save_state, with, with_cx, DRILL_TIMES};
+use crate::app::{self, go, rnd, save_state, with, with_cx};
 use crate::dom::*;
 use crate::typing::{self, Action, Outcome, Sess};
 use std::collections::BTreeSet;
@@ -327,7 +327,7 @@ pub fn start_drill(kind: &str) {
     s.time_limit = secs;
     s.target = target;
     s.sub = if secs > 0.0 {
-        format!("Timer {}", DRILL_TIMES.iter().find(|d| d.0 == secs).map(|d| d.1).unwrap_or(""))
+        format!("Timer {}", app::drill_time_label(secs))
     } else {
         match kind {
             "left" => "Only left-hand words".into(),

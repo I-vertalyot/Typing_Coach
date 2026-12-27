@@ -3,6 +3,7 @@
 
 mod app;
 mod audio;
+mod background;
 mod dom;
 mod keys;
 mod learn;

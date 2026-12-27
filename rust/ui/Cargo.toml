@@ -24,5 +24,7 @@ features = [
   "AudioParam", "AudioNode", "AudioDestinationNode", "AudioScheduledSourceNode", "Navigator", "Clipboard",
   "MediaQueryList", "FileList", "File", "Blob", "ScrollIntoViewOptions", "ScrollLogicalPosition",
   "FocusOptions", "SpeechSynthesis", "SpeechSynthesisUtterance", "CustomEvent", "CustomEventInit",
+  "IdbFactory", "IdbDatabase", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode",
+  "Url", "HtmlImageElement", "HtmlCanvasElement", "CanvasRenderingContext2d",
   "HtmlOptionElement", "ScrollToOptions", "console",
 ]

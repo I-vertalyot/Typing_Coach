@@ -35,7 +35,7 @@ pub fn metro_picker(after: Rc<dyn Fn()>, align_left: bool) -> El {
     m
 }
 
-fn radio(name: &str, value: &str, label: &str, cur: &str, on_pick: impl Fn(String) + 'static) -> El {
+pub fn radio(name: &str, value: &str, label: &str, cur: &str, on_pick: impl Fn(String) + 'static) -> El {
     let id = format!("opt-{name}-{value}");
     let v = value.to_string();
     let r = h("input").attr("type", "radio").attr("name", name).id(&id).attr("value", value).checked(cur == value).on("change", move |e| {
@@ -202,6 +202,7 @@ pub fn render_options(view: &Element) {
                 .child(h("div").cls("kb-wrap small-kb").child(kb.el.clone())),
         )
         .child(typing)
+        .child(group("Background").id("bg-panel"))
         .child(goals)
         .child(group("iCloud sync").id("sync-panel"))
         .child(group("Updates").id("update-panel"))
@@ -220,6 +221,7 @@ pub fn render_options(view: &Element) {
     let _ = view.append_child(&wrap.0);
     refresh_sync_panel();
     refresh_update_panel();
+    crate::background::refresh_panel();
 }
 
 /// The iCloud sync group in Options.

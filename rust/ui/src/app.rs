@@ -3,7 +3,7 @@
 use crate::dom::*;
 use crate::platform;
 use crate::typing;
-use crate::widgets::menu_button;
+use crate::widgets::{menu_button_step, Step};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -231,8 +231,26 @@ pub fn today_seconds() -> f64 {
     with(|a| typing_core::state::daily_totals(&a.state).get(&day_key(now())).copied().unwrap_or(0.0))
 }
 
+thread_local! {
+    /// The training day the page was drawn for.
+    static SHOWN_DAY: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// You are writing in a text field, so the page must not be drawn again now.
+fn editing_now() -> bool {
+    document().active_element().is_some_and(|e| matches!(e.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT"))
+}
+
 /// Stopwatch: how long you typed today, on all your devices, plus the exercise you are typing now.
 pub fn render_today_chip() {
+    // a new training day began while the app was open: "Done today" marks and today's numbers start again
+    let day = day_key(now());
+    if SHOWN_DAY.with(|d| !d.borrow().is_empty() && *d.borrow() != day) && !typing::active() && !dialog_open() && !crate::options::options_open() && !editing_now() {
+        SHOWN_DAY.with(|d| *d.borrow_mut() = day);
+        render();
+    } else if SHOWN_DAY.with(|d| d.borrow().is_empty()) {
+        SHOWN_DAY.with(|d| *d.borrow_mut() = day);
+    }
     let Some(w) = by_id("today-wrap") else { return };
     let on = with(|a| a.state.settings.show_today);
     set_hidden(&w, !on);
@@ -371,16 +389,31 @@ fn toggle_sync_pop() {
 
 pub const DRILL_TIMES: [(f64, &str); 6] = [(0.0, "Off"), (60.0, "1 min"), (120.0, "2 min"), (180.0, "3 min"), (300.0, "5 min"), (600.0, "10 min")];
 
-pub fn drill_time_label(v: f64) -> &'static str {
-    DRILL_TIMES.iter().find(|d| d.0 == v).map(|d| d.1).unwrap_or("Off")
+/// − and + in the timer menu: half a minute, from Off to 30 minutes.
+pub const DRILL_STEP: Step = Step { by: 30.0, max: 1800.0, label: drill_time_label };
+
+/// "Off", "2 min", "1:30 min".
+pub fn drill_time_label(v: f64) -> String {
+    let s = v.max(0.0) as u64;
+    match (s / 60, s % 60) {
+        (0, 0) => "Off".into(),
+        (m, 0) => format!("{m} min"),
+        (m, s) => format!("{m}:{s:02} min"),
+    }
+}
+
+/// The timer choices with the − / + row.
+pub fn timer_menu(id: &str, align_left: bool) -> El {
+    let v = with(|a| a.state.settings.drill_time);
+    let opts: Vec<(f64, String)> = DRILL_TIMES.iter().map(|(v, l)| (*v, l.to_string())).collect();
+    menu_button_step(id, "Timer", &opts, v, align_left, Some(DRILL_STEP), pick_timer)
 }
 
 pub fn render_timer_chip() {
     let Some(w) = by_id("timer-wrap") else { return };
     clear(&w);
     let v = with(|a| a.state.settings.drill_time);
-    let opts: Vec<(f64, String)> = DRILL_TIMES.iter().map(|(v, l)| (*v, l.to_string())).collect();
-    let m = menu_button("timer", "Timer", &opts, v, false, pick_timer);
+    let m = timer_menu("timer", false);
     if let Ok(Some(btn)) = m.0.query_selector(".len-btn") {
         add_class(&btn, "timer-btn");
         if let Some(first) = btn.first_child() {
@@ -642,6 +675,7 @@ pub fn start() {
             a.loaded = true;
         });
         apply_settings();
+        crate::background::load();
         render_shell();
         install_listeners();
         platform::listen_remote();
