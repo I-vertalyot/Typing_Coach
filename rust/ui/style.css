@@ -223,7 +223,7 @@ label { font-weight: 600; font-size: 14px; }
 .course { padding-bottom: 60px; }
 .lessons { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
 .lesson-row + .lesson-row { border-top: 1px solid var(--rule); }
-.lr-link { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 112px; gap: 16px; align-items: center; padding: 14px 18px; text-decoration: none; }
+.lr-link { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto minmax(250px, auto); gap: 16px; align-items: center; padding: 14px 18px; text-decoration: none; }
 .lr-link:hover { background: color-mix(in oklab, var(--rule) 30%, var(--sheet)); }
 .lr-num { font-variation-settings: "MONO" 1; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .lr-main { display: grid; gap: 3px; min-width: 0; }
@@ -794,3 +794,15 @@ h2, h3, .lr-title { font-weight: 800; }
 .row-nums .lib-count { margin: 0; min-width: 34px; text-align: center; font-size: 14px; }
 .text-row .tr-main { flex: 1 1 auto; }
 .library .tr-actions { min-width: 196px; justify-content: flex-end; }
+
+/* ── Lessons as one line, and the modes without lessons ── */
+.lr-nums { display: inline-flex; align-items: center; gap: 16px; }
+.modes { margin: 10px 0 60px; }
+.modes .drills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mode-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.line-preview { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.lesson-side .row-nums { margin-left: 0; }
+.res-record { font-weight: 600; }
+.res-record.new { color: var(--mark); }
+@media (max-width: 860px) { .modes .drills { grid-template-columns: 1fr; } }
+.view-learn .course, .view-learn .part { margin-bottom: 0; padding-bottom: 0; }

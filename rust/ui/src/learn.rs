@@ -2,12 +2,14 @@
 
 use crate::app::{ctx_now, today_seconds, with};
 use crate::dom::*;
-use crate::sessions::{start_lesson, start_lesson_exercise};
+use crate::practice::numbers;
+use crate::sessions::{best_speed, mode_key, mode_title, start_lesson, start_mode};
 use crate::typing::kpm;
 use crate::widgets::{finger_chip, section_head, Keyboard};
 use std::collections::BTreeSet;
 use typing_core::content::{Lesson, Tip};
 use typing_core::course::allowed_chars;
+use typing_core::modes::Mode;
 use typing_core::progress::{self as pg};
 use typing_core::state::{daily_totals, streak};
 use web_sys::Element;
@@ -36,7 +38,7 @@ pub fn render_learn(view: &Element) {
         .child(h("span").cls("riso-letter o").attr("aria-hidden", "true").txt(&big))
         .child(h("span").cls("riso-letter g").attr("aria-hidden", "true").txt(&big))
         .child(h("h1").cls("display").txt("Ten fingers. Eyes on the screen."))
-        .child(h("p").cls("lede").txt("Learn to type without looking at the keyboard: a few new keys in every lesson, then build speed and accuracy in Practice."));
+        .child(h("p").cls("lede").txt("Learn to type without looking at the keyboard: a few new keys in every lesson, then whole phrases to get faster."));
     let cont = match ni {
         None => h("div")
             .cls("panel continue")
@@ -83,7 +85,7 @@ pub fn render_learn(view: &Element) {
             1 => "1 day in a row".to_string(),
             n => format!("{n} days in a row"),
         }));
-    let w = h("div").cls("wrap").child(intro).child(h("div").cls("learn-top").child(cont).child(today_box)).child(course_list(&course, ni));
+    let w = h("div").cls("wrap").child(intro).child(h("div").cls("learn-top").child(cont).child(today_box)).child(course_list(&course, ni)).child(mode_cards());
     let _ = view.append_child(&w.0);
 }
 
@@ -91,13 +93,8 @@ fn course_list(course: &[Lesson], ni: Option<usize>) -> El {
     let done = ctx_now(|st, cx| pg::done_today_set(st, cx));
     let rows = course.iter().enumerate().map(|(i, l)| {
         let info = with(|a| pg::lesson_info(&a.state, l));
-        let status = if info.complete {
-            star_row(info.stars, 3)
-        } else if info.started {
-            h("span").cls("prog-pill").txt(&format!("{} / {}", info.done, info.total))
-        } else {
-            h("span").cls("prog-pill empty").txt(&format!("{} exercises", info.total))
-        };
+        let times = with(|a| pg::done_times(&a.state, &format!("c_{}", l.id)));
+        let status = h("span").cls("lr-nums").opt(info.complete.then(|| star_row(info.stars, 3))).child(numbers(best_speed(&l.id), times));
         let today = !l.ex.is_empty() && (0..l.ex.len()).all(|ei| done.contains(&format!("lesson|{}:{ei}", l.id)));
         let mut c = "lesson-row".to_string();
         if Some(i) == ni {
@@ -119,7 +116,29 @@ fn course_list(course: &[Lesson], ni: Option<usize>) -> El {
                 .child(h("span").cls("lr-status").child(status)),
         )
     });
-    h("div").cls("course").child(h("section").cls("part").child(section_head("Keyboard basics", if course.first().is_some_and(|l| l.id.starts_with("ua-")) { "New keys in every lesson, with a short tip." } else { "New keys in every lesson, with a short English tip." })).child(h("ol").cls("lessons").attr("start", "1").kids(rows)))
+    h("div").cls("course").child(h("section").cls("part").child(section_head("Lessons", if course.first().is_some_and(|l| l.id.starts_with("ua-")) { "One line for each lesson: first the new keys, then words with them." } else { "One line for each lesson: first the new keys, then words with them. With a short English tip." })).child(h("ol").cls("lessons").attr("start", "1").kids(rows)))
+}
+
+/// Phrases, letters from phrases, all symbols: new text every time.
+fn mode_cards() -> El {
+    let done = ctx_now(|st, cx| pg::done_today_set(st, cx));
+    let cards = Mode::ALL.iter().map(|m| {
+        let m = *m;
+        let key = mode_key(m);
+        let (times, today) = (with(|a| pg::done_times(&a.state, &format!("m_{key}"))), done.contains(&format!("mode|{key}")));
+        let text = match m {
+            Mode::Phrases => "Real sentences, to build speed. New ones until you have typed them all.",
+            Mode::Letters => "The same letters, but in random order. Your fingers can’t guess the next one.",
+            Mode::Symbols => "Random letters, numbers and signs. The hardest one.",
+        };
+        h("div")
+            .cls(if today { "panel drill done-today" } else { "panel drill" })
+            .attr_if(today, "title", DONE_TITLE)
+            .child(h("h3").txt(mode_title(m)))
+            .child(h("p").cls("muted small").txt(text))
+            .child(h("div").cls("mode-foot").child(h("button").cls("btn ghost small").attr("type", "button").child(icon("play")).txt("Start").click(move || start_mode(m))).child(numbers(best_speed(&format!("mode-{key}")), times)))
+    });
+    h("section").cls("modes").child(section_head("Other modes", "One line with new text every time.")).child(h("div").cls("drills").kids(cards))
 }
 
 /// The Ukrainian course has typing tips, the other one English tips.
@@ -137,25 +156,24 @@ fn tip_card(t: &Tip, name: &str) -> El {
 }
 
 pub fn render_lesson(view: &Element, idx: usize) {
-    let (course, layout, info, recs, target) = with(|a| {
+    let (course, layout, info, target) = with(|a| {
         let l = &a.course[idx];
         let info = pg::lesson_info(&a.state, l);
-        let recs = a.state.lessons.get(&l.id).cloned().unwrap_or_default();
-        (a.course.clone(), a.layout.clone(), info, recs, pg::target_for(&a.state, l.wpm))
+        (a.course.clone(), a.layout.clone(), info, pg::target_for(&a.state, l.wpm))
     });
     let l = &course[idx];
     let mut wrap = h("div").cls("wrap lesson").child(h("a").cls("back").attr("href", "#learn").child(icon("back")).txt("All lessons"));
     wrap = wrap.child(
         h("header")
             .cls("lesson-head")
-            .child(h("p").cls("muted small").txt(&format!("Lesson {} of {} · Keyboard basics", idx + 1, course.len())))
+            .child(h("p").cls("muted small").txt(&format!("Lesson {} of {}", idx + 1, course.len())))
             .child(h("h1").cls("display").txt(&l.title))
             .opt(info.complete.then(|| star_row(info.stars, 3))),
     );
     let new_set: BTreeSet<char> = l.show.iter().filter(|k| *k != "Shift").filter_map(|k| k.chars().next()).flat_map(|c| std::iter::once(c).chain(c.to_lowercase())).collect();
     let known = allowed_chars(&course, idx as isize - 1);
     let kb = Keyboard::new(&layout, None);
-    kb.mark_lesson(&new_set, &known, if idx == 10 { "new" } else if idx > 10 { "known" } else { "dim" });
+    kb.mark_lesson(&new_set, &known, if l.show.iter().any(|k| k == "Shift") { "new" } else if l.show.is_empty() || idx > 9 { "known" } else { "dim" });
     let fingers = h("ul").cls("fingers").kids(l.show.iter().map(|k| {
         if k == "Shift" {
             return h("li").child(keycap("Shift", "wide")).child(h("span").txt("little finger of the other hand"));
@@ -173,31 +191,18 @@ pub fn render_lesson(view: &Element, idx: usize) {
                 .child(h("p").cls("lesson-intro").txt(&l.intro))
                 .child(h("div").cls("kb-wrap").child(kb.el.clone()))
                 .child(h("p").cls("kb-legend small muted").child(h("span").cls("lg new")).txt("new keys").child(h("span").cls("lg known")).txt("keys you know").child(h("span").cls("lg dim")).txt("later"))
-                .child(fingers),
+                .opt((!l.show.is_empty()).then_some(fingers)),
         )
         .child(h("div").cls("tips").child(tip_card(&l.en, tip_name(&l.id))));
-    let list = h("ol").cls("ex-list").kids(l.ex.iter().enumerate().map(|(i, e)| {
-        let r = recs.ex.get(&(i as u32)).copied();
-        let short: String = if e.t.chars().count() > 70 { format!("{}…", e.t.chars().take(68).collect::<String>()) } else { e.t.clone() };
-        h("li").cls(if r.map(|r| r.s >= 1.0).unwrap_or(false) { "ex-item done" } else { "ex-item" }).child(
-            h("button")
-                .attr("type", "button")
-                .cls("ex-btn")
-                .child(h("span").cls("ex-num").txt(&(i + 1).to_string()))
-                .child(h("span").cls("ex-text").txt(&short))
-                .child(h("span").cls("ex-stat").child(match r {
-                    Some(r) => star_row(r.s as u8, 3),
-                    None => h("span").cls("muted small").txt("Start"),
-                }))
-                .click(move || start_lesson_exercise(idx, i)),
-        )
-    }));
+    let line = l.ex.first().map(|e| e.t.clone()).unwrap_or_default();
+    let times = with(|a| pg::done_times(&a.state, &format!("c_{}", l.id)));
     let side = h("aside")
         .cls("lesson-side panel")
-        .child(h("h3").txt("Exercises"))
-        .child(list)
-        .child(h("p").cls("small muted").txt(&format!("3 stars: 97% accuracy and {} keys per minute.", kpm(target))))
-        .child(h("button").cls("btn primary big").attr("type", "button").child(icon("play")).txt(if info.complete { "Practice again" } else if info.started { "Continue" } else { "Start lesson" }).click(move || start_lesson(idx)));
+        .child(h("h3").txt("The line"))
+        .child(h("p").cls("line-preview muted").txt(&line))
+        .child(numbers(best_speed(&l.id), times))
+        .child(h("p").cls("small muted").txt(&format!("{} characters. 3 stars: 97% accuracy and {} keys per minute.", line.chars().count(), kpm(target))))
+        .child(h("button").cls("btn primary big").attr("type", "button").child(icon("play")).txt(if info.complete { "Practice again" } else { "Start lesson" }).click(move || start_lesson(idx)));
     let nav = h("div")
         .cls("lesson-nav")
         .child(if idx > 0 { h("a").cls("btn ghost").attr("href", &format!("#lesson-{idx}")).child(icon("back")).txt(&format!("Lesson {idx}")) } else { h("span") })

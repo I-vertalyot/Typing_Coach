@@ -1,567 +1,4 @@
 {
- "course": [
-  {
-   "id": "ua-home-row",
-   "part": 1,
-   "numRow": null,
-   "title": "Home row",
-   "newChars": "фіваолдж",
-   "show": [
-    "Ф",
-    "І",
-    "В",
-    "А",
-    "О",
-    "Л",
-    "Д",
-    "Ж"
-   ],
-   "wpm": 10,
-   "intro": "Put your left fingers on Ф І В А and your right fingers on О Л Д Ж. Feel the small bumps under А and О (the F and J keys): your index fingers always come back there. Press the space bar with your thumb. Look at the screen, not at your hands.",
-   "en": {
-    "h": "Switch your Mac to Ukrainian",
-    "p": "This course needs the Ukrainian input source on your Mac.",
-    "list": [
-     "Add it in System Settings → Keyboard → Input Sources: choose “Ukrainian” (not “Legacy”).",
-     "Switch with Control + Space, or with the globe key."
-    ]
-   },
-   "ex": [
-    {
-     "t": "ааа ооо ааа ооо ао ао оа оа аоа оао аа оо ао",
-     "n": "Index fingers on А and О. Thumb on the space bar."
-    },
-    {
-     "t": "ввв ллл ввв ллл вл вл лв ва ло во ла влв лвл",
-     "n": "Middle fingers: В and Л."
-    },
-    {
-     "t": "ііі ддд ффф жжж ід ді фж жф ві жа лід дід",
-     "n": "Ring fingers: І and Д. Little fingers: Ф and Ж."
-    },
-    {
-     "t": "вода два дві дід лід віл влада вада вдова вдало",
-     "n": "Real words. You can already type them!"
-    },
-    {
-     "t": "дід два вода вдова дала лід дід додав вода лід два",
-     "n": "Keep your fingers on the home row."
-    }
-   ]
-  },
-  {
-   "id": "ua-p-r",
-   "part": 1,
-   "numRow": null,
-   "title": "П and Р",
-   "newChars": "пр",
-   "show": [
-    "П",
-    "Р"
-   ],
-   "wpm": 12,
-   "intro": "П and Р are in the middle of the home row, on the G and H keys. Move your index finger sideways: left for П, right for Р. Then go back to А and О.",
-   "en": {
-    "h": "Move one finger, not the hand",
-    "p": "Only the index finger moves. The other fingers stay on their keys.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "ппп ррр апа оро па ра по ро пр рп про пора",
-     "n": null
-    },
-    {
-     "t": "право правда рада порада вправа пара відро дрова папір",
-     "n": null
-    },
-    {
-     "t": "опора провів продав порвав довіра прірва провал доповідав",
-     "n": null
-    },
-    {
-     "t": "дід продав дрова віра порвала папір влада дала право",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-e-n",
-   "part": 1,
-   "numRow": null,
-   "title": "Е and Н",
-   "newChars": "ен",
-   "show": [
-    "Е",
-    "Н"
-   ],
-   "wpm": 12,
-   "intro": "Е is on the T key, for the left index finger. Н is on the Y key, for the right index finger. Both are one row up.",
-   "en": {
-    "h": "Reach up and come back",
-    "p": "After Е or Н, bring the finger straight back to the home row. This habit makes you faster later.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "еее ннн аеа оно ен не на он вона він але де",
-     "n": null
-    },
-    {
-     "t": "не на але він вона одне перед дерево народ недавно",
-     "n": null
-    },
-    {
-     "t": "народне вперед план одна перон фон нова рідне",
-     "n": null
-    },
-    {
-     "t": "він не продав дерево вона недавно продала папір але не дрова",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-y-t",
-   "part": 1,
-   "numRow": null,
-   "title": "И and Т",
-   "newChars": "ит",
-   "show": [
-    "И",
-    "Т"
-   ],
-   "wpm": 14,
-   "intro": "И is on the B key, for the left index finger. Т is on the N key, for the right index finger. Both are one row down.",
-   "en": {
-    "h": "И is not І",
-    "p": "On this layout І is on the home row (the S key) and И is on the B key. Say the sound to yourself as you type it.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "иии ттт аиа ото ти ит то та ти вони тепер",
-     "n": null
-    },
-    {
-     "t": "тато діти літо вітер привіт родина дитина половина вправи рідна",
-     "n": null
-    },
-    {
-     "t": "телефон інтернет платити повторити відповіді природа",
-     "n": null
-    },
-    {
-     "t": "привіт тато вони повторили правило дід полив дерево",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-k-h",
-   "part": 1,
-   "numRow": null,
-   "title": "К and Г",
-   "newChars": "кг",
-   "show": [
-    "К",
-    "Г"
-   ],
-   "wpm": 14,
-   "intro": "К is on the R key, for the left index finger. Г is on the U key, for the right index finger.",
-   "en": {
-    "h": "Г and Ґ",
-    "p": "Г is a common letter. Ґ is rare: it comes in lesson 10, on the key left of 1.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "ккк ггг ака ого кг гк ко го ок кіт рік гора",
-     "n": null
-    },
-    {
-     "t": "коли книга голова дорога погода картина ранок вікно парк",
-     "n": null
-    },
-    {
-     "t": "говорити понеділок вівторок огірок горіти кожна парта кіно",
-     "n": null
-    },
-    {
-     "t": "вона говорила про кіно та книги коли гарна погода діти надворі",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-s-m",
-   "part": 1,
-   "numRow": null,
-   "title": "С and М",
-   "newChars": "см",
-   "show": [
-    "С",
-    "М"
-   ],
-   "wpm": 15,
-   "intro": "С is on the C key, for the left middle finger. М is on the V key, for the left index finger.",
-   "en": {
-    "h": "С is easy, М is not",
-    "p": "С is on the same key as the Latin C. М is on the V key, not on the M key.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "ссс ммм аса ома см мс сам ми ми сім там",
-     "n": null
-    },
-    {
-     "t": "мама місто сестра стіл слово сніг масло молоко сир",
-     "n": null
-    },
-    {
-     "t": "система кімната самокат космос спорт весна смак автомат",
-     "n": null
-    },
-    {
-     "t": "мама поставила на стіл молоко сестра говорила про місто та море",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-u-sh",
-   "part": 1,
-   "numRow": null,
-   "title": "У and Ш",
-   "newChars": "уш",
-   "show": [
-    "У",
-    "Ш"
-   ],
-   "wpm": 16,
-   "intro": "У is on the E key, for the left middle finger. Ш is on the I key, for the right middle finger.",
-   "en": {
-    "h": "Relax your shoulders",
-    "p": "Sit up straight, keep your wrists level, and let your shoulders drop. Tension makes mistakes.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "ууу шшш вув лшл уш шу ну ша наш ваш друг",
-     "n": null
-    },
-    {
-     "t": "друг дуже рука думка школа машина шапка суп шукати",
-     "n": null
-    },
-    {
-     "t": "купити студент увага думати пошук грушка кошик миша",
-     "n": null
-    },
-    {
-     "t": "друг купив каву та суп ми шукали книгу про космос наша машина дуже стара",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-soft-row",
-   "part": 1,
-   "numRow": null,
-   "title": "Я, Ь, Б and Ю",
-   "newChars": "яьбю",
-   "show": [
-    "Я",
-    "Ь",
-    "Б",
-    "Ю"
-   ],
-   "wpm": 16,
-   "intro": "These four are on the bottom row: Я on the Z key (left little finger), Ь on the M key (right index finger), Б on the comma key (right middle finger) and Ю on the period key (right ring finger).",
-   "en": {
-    "h": "Ь comes after a consonant",
-    "p": "The soft sign never starts a word. It often follows Т, Д, Н, Л and С: мить, день, сіль.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "яяя ььь ббб ююю фя оь лб дю бю яб ью бо як",
-     "n": null
-    },
-    {
-     "t": "я як день сіль люди люблю робота яблуко осінь сьогодні",
-     "n": null
-    },
-    {
-     "t": "бабуся батько пісня любов бібліотека бути робити любить",
-     "n": null
-    },
-    {
-     "t": "я люблю яблука сьогодні бабуся буде вдома батько любить свою роботу",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-top-corners",
-   "part": 1,
-   "numRow": null,
-   "title": "Й, Ц, Щ and З",
-   "newChars": "йцщз",
-   "show": [
-    "Й",
-    "Ц",
-    "Щ",
-    "З"
-   ],
-   "wpm": 17,
-   "intro": "All four are on the top row: Й on the Q key (left little finger), Ц on the W key (left ring finger), Щ on the O key (right ring finger) and З on the P key (right little finger).",
-   "en": {
-    "h": "Slow is smooth",
-    "p": "Little and ring fingers are weaker. Type these keys slowly and evenly. Speed comes by itself.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "ййй ццц щщщ ззз фй іц дщ жз цей це що ще за",
-     "n": null
-    },
-    {
-     "t": "цей його який зараз завтра разом сонце місяць зима дощ",
-     "n": null
-    },
-    {
-     "t": "працювати вулиця площа щастя цукор музей зошит цікаво",
-     "n": null
-    },
-    {
-     "t": "завтра зранку йтиме дощ цей зошит лежить на столі я працюю разом з друзями",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-last-letters",
-   "part": 1,
-   "numRow": null,
-   "title": "Ч, Х, Ї, Є, Ґ and the apostrophe",
-   "newChars": "чхїєґ'",
-   "show": [
-    "Ч",
-    "Х",
-    "Ї",
-    "Є",
-    "Ґ",
-    "'"
-   ],
-   "wpm": 18,
-   "intro": "Ч is on the X key (left ring finger). Х, Ї, Є and the apostrophe are all for the right little finger. Ґ is on the key left of 1, for the left little finger. On European keyboards that key is next to the left Shift.",
-   "en": {
-    "h": "The apostrophe",
-    "p": "It comes before Я, Ю, Є, Ї, most often after Б, П, В, М, Ф, Р. It has its own key at the right edge, so you don’t need Shift.",
-    "list": [
-     "п'ять, м'яч, здоров'я",
-     "сім'я, пам'ять, комп'ютер"
-    ]
-   },
-   "ex": [
-    {
-     "t": "ччч ххх їїї єєє ґґґ іч жх жї жє чх їє її п'я м'я",
-     "n": null
-    },
-    {
-     "t": "час чай ніч очі хліб хата моє має їжа їхати її",
-     "n": null
-    },
-    {
-     "t": "ґанок ґудзик ґрунт п'ять м'яч сім'я ім'я комп'ютер здоров'я",
-     "n": null
-    },
-    {
-     "t": "моя сім'я п'є чай на ґанку він їде до хати я хочу друкувати швидко",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-capitals",
-   "part": 1,
-   "numRow": null,
-   "title": "Capitals, comma and period",
-   "newChars": "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ,.",
-   "show": [
-    "Shift",
-    ",",
-    "."
-   ],
-   "wpm": 18,
-   "intro": "Hold Shift with the little finger of one hand and press the letter with the other hand. The period is on the key right of Ю. Hold Shift on the same key for a comma.",
-   "en": {
-    "h": "Shift with the other hand",
-    "p": "For a letter on the left, use the right Shift. For a letter on the right, use the left Shift. One hand never does both jobs.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "Аа Оо Вв Лл Іі Дд Фф Жж Кк Нн Сс Тт",
-     "n": null
-    },
-    {
-     "t": "Мене звати Олена. Я живу у Львові. Це моє місто.",
-     "n": null
-    },
-    {
-     "t": "Привіт, Андрію. Сьогодні гарна погода, тому ми йдемо в парк.",
-     "n": null
-    },
-    {
-     "t": "Уранці я п'ю каву, читаю новини, а потім їду на роботу.",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-punctuation",
-   "part": 1,
-   "numRow": null,
-   "title": "Question marks and quotes",
-   "newChars": "?!\":-",
-   "show": [
-    "?",
-    "!",
-    "\"",
-    ":",
-    "-"
-   ],
-   "wpm": 18,
-   "intro": "In the Ukrainian layout these marks are on the number row, with Shift: ! on 1, quotes on 2, the colon on 6 and ? on 7. The hyphen is right of 0, without Shift.",
-   "en": {
-    "h": "Different from English",
-    "p": "The question mark is on 7, not next to the right Shift. The colon is on 6, and quotes are on 2.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "Чому? Так! Хто там? Це він! Де ти? Ось я!",
-     "n": null
-    },
-    {
-     "t": "Що ти робиш? Ходімо гуляти! Котра година?",
-     "n": null
-    },
-    {
-     "t": "Вона сказала: \"Дякую, все добре.\" А ти що сказав?",
-     "n": null
-    },
-    {
-     "t": "Купи три речі: хліб, сир, молоко. Будь-хто може це зробити!",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-numbers",
-   "part": 1,
-   "numRow": null,
-   "title": "Numbers",
-   "newChars": "0123456789",
-   "show": [
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "0"
-   ],
-   "wpm": 18,
-   "intro": "The numbers are on the top row, in the same places as on an English keyboard. Reach up from the home row and come back.",
-   "en": {
-    "h": "Writing time and dates",
-    "p": "Time uses a colon: 9:30. In a date, the parts are separated by periods: 24.08.2026.",
-    "list": []
-   },
-   "ex": [
-    {
-     "t": "1 2 3 4 5 6 7 8 9 0 10 25 50 100 2026",
-     "n": null
-    },
-    {
-     "t": "У мене є 3 книги, 12 зошитів і 45 олівців.",
-     "n": null
-    },
-    {
-     "t": "Потяг прибуває о 9:30, а відходить о 10:15.",
-     "n": null
-    },
-    {
-     "t": "Запиши номер: 067 123 45 89. Зустріч 24.08.2026 о 18:00.",
-     "n": null
-    }
-   ]
-  },
-  {
-   "id": "ua-numrow-left",
-   "part": 1,
-   "numRow": [
-    1,
-    5
-   ],
-   "title": "Symbols on 1 to 5",
-   "newChars": "",
-   "show": [],
-   "wpm": 16,
-   "intro": "",
-   "en": {
-    "h": "The № sign",
-    "p": "№ means “number” and is on 3. Put a space after it: № 5.",
-    "list": []
-   },
-   "ex": []
-  },
-  {
-   "id": "ua-numrow-right",
-   "part": 1,
-   "numRow": [
-    6,
-    10
-   ],
-   "title": "Symbols on 6 to 0",
-   "newChars": "",
-   "show": [],
-   "wpm": 16,
-   "intro": "",
-   "en": {
-    "h": "Brackets",
-    "p": "There is no space inside brackets: (ось так). Both brackets are for the right hand.",
-    "list": []
-   },
-   "ex": []
-  },
-  {
-   "id": "ua-numrow-all",
-   "part": 1,
-   "numRow": [
-    1,
-    10
-   ],
-   "title": "The whole top row",
-   "newChars": "",
-   "show": [],
-   "wpm": 18,
-   "intro": "",
-   "en": {
-    "h": "Look at the text, not the keys",
-    "p": "Symbols are slow at first because your eyes want to look down. Say the symbol, press it, and look back at the text.",
-    "list": []
-   },
-   "ex": []
-  }
- ],
  "symbolSentences": {
   "!": [
    "Чудово!",
@@ -1412,7 +849,157 @@
   "м'яч",
   "команда"
  ],
- "words": [],
+ "words": [
+  "дві",
+  "дід",
+  "лід",
+  "віл",
+  "влада",
+  "вада",
+  "вдова",
+  "вдало",
+  "дала",
+  "додав",
+  "правда",
+  "рада",
+  "порада",
+  "пара",
+  "відро",
+  "дрова",
+  "опора",
+  "провів",
+  "продав",
+  "порвав",
+  "довіра",
+  "прірва",
+  "провал",
+  "доповідав",
+  "віра",
+  "порвала",
+  "одне",
+  "народне",
+  "одна",
+  "перон",
+  "фон",
+  "нова",
+  "рідне",
+  "продала",
+  "половина",
+  "вправи",
+  "рідна",
+  "інтернет",
+  "платити",
+  "повторити",
+  "відповіді",
+  "природа",
+  "повторили",
+  "полив",
+  "огірок",
+  "горіти",
+  "парта",
+  "кіно",
+  "говорила",
+  "книги",
+  "гарна",
+  "надворі",
+  "самокат",
+  "космос",
+  "смак",
+  "автомат",
+  "поставила",
+  "шапка",
+  "пошук",
+  "грушка",
+  "кошик",
+  "миша",
+  "купив",
+  "каву",
+  "шукали",
+  "книгу",
+  "стара",
+  "бібліотека",
+  "яблука",
+  "вдома",
+  "роботу",
+  "зранку",
+  "йтиме",
+  "лежить",
+  "столі",
+  "працюю",
+  "друзями",
+  "хата",
+  "ґанок",
+  "ґудзик",
+  "ґрунт",
+  "п'є",
+  "ґанку",
+  "їде",
+  "хати",
+  "друкувати",
+  "звати",
+  "йдемо",
+  "уранці",
+  "п'ю",
+  "читаю",
+  "новини",
+  "робиш",
+  "ходімо",
+  "гуляти",
+  "котра",
+  "сказала",
+  "сказав",
+  "купи",
+  "речі",
+  "будь",
+  "зошитів",
+  "олівців",
+  "прибуває",
+  "відходить",
+  "запиши",
+  "зустріч",
+  "фіалка",
+  "нора",
+  "перо",
+  "орел",
+  "рівень",
+  "понад",
+  "напір",
+  "вернув",
+  "трикотаж",
+  "гітара",
+  "коротко",
+  "птиця",
+  "квиток",
+  "пінгвін",
+  "грінка",
+  "кит",
+  "тигр",
+  "нитка",
+  "супутник",
+  "мушля",
+  "сумка",
+  "шум",
+  "усмішка",
+  "шепіт",
+  "смуга",
+  "мішок",
+  "стеля",
+  "яблуня",
+  "юнак",
+  "якість",
+  "бюро",
+  "зебра",
+  "цирк",
+  "щітка",
+  "заєць",
+  "займатися",
+  "край",
+  "чайка",
+  "їжак",
+  "хвиля",
+  "подвір'я",
+  "об'єкт"
+ ],
  "library": [
   {
    "id": "ua-home-row-warmup",

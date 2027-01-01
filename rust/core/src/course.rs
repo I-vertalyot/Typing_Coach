@@ -1,7 +1,7 @@
 //! The course for one keyboard layout, and which characters a learner knows.
 
 use crate::content::{content_for, Exercise, Lesson};
-use crate::layout::{is_dead, Layout};
+use crate::layout::{is_dead, Layout, Script};
 use std::collections::BTreeSet;
 
 pub struct NumKey {
@@ -97,13 +97,25 @@ pub fn resolve_course(layout: &Layout) -> Vec<Lesson> {
         } else {
             format!("Hold Shift and press a number key to type its symbol: {list}. Use the same finger as for the number, and the little finger of the other hand for Shift.")
         };
+        // one line: each symbol alone, all of them together, then in sentences
         let (s0, s1) = (sentences(0), sentences(1));
-        l.ex = vec![Exercise { t: drill1, n: Some("Say each symbol as you type it.".into()) }, Exercise { t: drill2, n: None }];
-        if !s0.is_empty() {
-            l.ex.push(Exercise { t: s0.clone(), n: None });
+        let mut line = format!("{drill1} {drill2}");
+        for s in [&s0, &s1] {
+            if !s.is_empty() && !line.contains(s.as_str()) && line.chars().count() + s.chars().count() < 340 {
+                line.push(' ');
+                line.push_str(s);
+            }
         }
-        if !s1.is_empty() && s1 != s0 {
-            l.ex.push(Exercise { t: s1, n: None });
+        l.ex = vec![Exercise { t: line, n: Some("Say each symbol as you type it.".into()) }];
+    }
+    // the texts about the keys describe a US keyboard; on other ones the picture shows the places
+    if layout.script() == Script::Latin {
+        let us = Layout::build("us");
+        let place = |lay: &Layout, c: char| lay.key_for(c).map(|k| (k.code.to_string(), k.shift));
+        for l in course.iter_mut().filter(|l| l.num_row.is_none() && !l.new_chars.is_empty()) {
+            if l.new_chars.chars().any(|c| place(layout, c) != place(&us, c)) {
+                l.intro = "The picture shows where the new keys are on your keyboard and which finger to use. Come back to the home row after every key.".into();
+            }
         }
     }
     course

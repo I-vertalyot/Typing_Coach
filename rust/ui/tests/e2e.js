@@ -83,25 +83,56 @@ async function main() {
     ok(await page.$$eval('.key.is-new', e => e.length) >= 7, 'new keys marked on the keyboard');
     await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
     const t = await chars(page);
-    ok(t.startsWith('fff jjj'), 'exercise 1 text: ' + t.slice(0, 20));
-    ok((await page.textContent('.ty-hint')).includes('left index finger'), 'hint names the finger');
-    ok(await page.waitForSelector('.key.next[data-code="KeyF"]', { timeout: 3000 }).catch(() => null), 'next key lit on the keyboard');
-    await page.keyboard.type('f');
+    ok(/^[fj]{5} [fj]{5} [fj]{5} [dk]{5}/.test(t) && t.length > 250 && t.length < 345, 'lesson 1 is one line, new keys first: ' + t.slice(0, 24));
+    ok((await page.textContent('.ty-hint')).includes((t[0] === 'f' ? 'left' : 'right') + ' index finger'), 'hint names the finger');
+    ok(await page.waitForSelector(`.key.next[data-code="Key${t[0].toUpperCase()}"]`, { timeout: 3000 }).catch(() => null), 'next key lit on the keyboard');
+    await page.keyboard.type(t[0]);
     ok(await page.$('.ch.done'), 'typed character marked');
     await page.keyboard.type('x');
     ok(await page.$('.ch.slip'), 'a wrong key is marked, the cursor waits');
     ok(await page.$eval('.ch.slip', e => { const p = document.createElement('i'); p.style.color = 'var(--mark)'; e.append(p); const m = getComputedStyle(p).color; p.remove(); const s = getComputedStyle(e); return s.color === m && s.textDecorationLine === 'none'; }), 'the mistake is orange, without a wavy line');
-    await typeAll(page);
+    await page.keyboard.type(t.slice(1)); await page.waitForSelector('.result:not([hidden])');
     ok((await page.textContent('.result')).includes('keys per minute'), 'result in keys per minute');
     const st = await state(page);
-    ok(st.history.length === 1 && st.lessons['home-row'].ex['0'].s >= 1, 'exercise saved with stars');
-    await page.keyboard.press('Enter'); await page.waitForSelector('.tt-inner');
-    ok((await page.textContent('.ty-head')).includes('Exercise 2 of 5'), 'Enter: next exercise');
+    ok(st.history.length === 1 && st.lessons['st-home'].ex['0'].s >= 1, 'lesson saved with stars');
+    ok(/Your first record here: \d+ KPM/.test(await page.textContent('.res-record')), 'the first result is the record');
+    ok(!Object.keys(Object.values(st.wordsByDev || {})[0] || {}).some(k => /^w_(.)\1*(.)(\1|\2)*$/.test(k) && k.length === 7), 'key patterns are not words');
+    await page.click('.result .btn >> text=Try again'); await page.waitForSelector('.tt-inner');
+    for (const c of t) { await page.keyboard.type(c); await page.waitForTimeout(4); }
+    await page.waitForSelector('.result:not([hidden])');
+    ok(/Record: \d+ KPM\. (\d+% (slower|faster) than|The same speed as) last time/.test(await page.textContent('.res-record')) || /New record/.test(await page.textContent('.res-record')), 'compared with the record and last time: ' + await page.textContent('.res-record'));
+    await page.keyboard.press('Enter'); await page.waitForSelector('.lesson-grid');
+    ok((await page.textContent('.lesson-head')).includes('Lesson 2 of 16'), 'Enter: next lesson');
+    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
     await page.keyboard.press('Escape'); await page.waitForSelector('.lesson-grid');
-    ok(true, 'Esc leaves the exercise');
+    ok(true, 'Esc leaves the lesson');
     await page.keyboard.press('Escape'); await page.waitForSelector('.lessons');
     ok(true, 'Esc on a lesson page goes to all lessons');
-    ok(await page.$('.lesson-row .stars, .lesson-row .prog-pill:not(.empty)'), 'lesson shows progress');
+    ok((await page.textContent('.lesson-row .lib-count')) === '2' && /^Best \d+ KPM$/.test(await page.textContent('.lesson-row .lib-best')) && await page.$('.lesson-row .stars'), 'the lesson shows stars, best speed and how many times');
+    for (const [name, kind] of [['Phrases', 'phrases'], ['Letters from phrases', 'letters'], ['All symbols', 'symbols']]) {
+      await go(page, '#practice'); await go(page, '#learn'); await page.waitForSelector('.modes');
+      const card = `.modes .drill:has(h3:text-is("${name}"))`;
+      await page.click(card + ' .btn'); await page.waitForSelector('.tt-inner');
+      const line = await chars(page);
+      ok(line.length > 200 && line.length <= 320, name + ': ' + line.slice(0, 60));
+      await typeAll(page);
+      ok(await page.$('.res-record'), name + ' has a record');
+      await page.click('.result .btn.primary'); await page.waitForSelector('.tt-inner');
+      ok((await chars(page)) !== line, name + ': the next line is new');
+      await page.keyboard.press('Escape'); await page.waitForSelector('.modes');
+      ok((await page.textContent(card + ' .lib-count')) === '1' && await page.$(card + '.done-today'), name + ' counted and done today');
+    }
+    {
+      // results of the old course are deleted, everything else stays
+      const s3 = await state(page);
+      s3.lessons['home-row'] = { ex: { 0: { s: 3, w: 30, a: 99 } } }; s3.lessons['ua-numbers'] = { ex: { 0: { s: 3, w: 30, a: 99 } } };
+      const n = s3.history.length;
+      await page.evaluate(s => window.wasmBindings.ttSetState(s), JSON.stringify(s3));
+      await page.evaluate(() => window.wasmBindings.ttDebug('save')); await page.waitForTimeout(500);
+      await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await page.waitForTimeout(400);
+      const s4 = await state(page);
+      ok(!s4.lessons['home-row'] && !s4.lessons['ua-numbers'] && s4.lessons['st-home'] && s4.history.length === n, 'old lesson results are deleted, history and new results stay');
+    }
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
     await ctx.close();
   }
@@ -235,7 +266,7 @@ async function main() {
     ok(await page.evaluate(() => document.documentElement.classList.contains('force-dark')), 'theme switch');
     await page.selectOption('#opt-layout', 'cz');
     ok((await page.textContent('#toast')).includes('Czech'), 'layout changed');
-    await go(page, '#lesson-14'); await page.waitForSelector('.lesson-grid');
+    await go(page, '#lesson-13'); await page.waitForSelector('.lesson-grid');
     ok((await page.textContent('.lesson-intro')).includes('ě'), 'Czech number row lesson');
     // the Ukrainian layout: its own course, words and keyboard; English texts still work
     {
@@ -263,10 +294,10 @@ async function main() {
       for (const c of (await chars(page)).slice(1)) await press(c, '');
       await page.waitForSelector('.result:not([hidden])');
       const st = await state(page);
-      ok(st.lessons['ua-home-row'] && !st.lessons['home-row'], 'Ukrainian lessons have their own progress');
+      ok(st.lessons['ua-st-home'] && !st.lessons['st-home'], 'Ukrainian lessons have their own progress');
       // the Mac's apostrophe ʼ counts as '
-      await go(page, '#lesson-10'); await page.waitForSelector('.lesson-grid');
-      await page.click('.ex-btn >> nth=2'); await page.waitForSelector('.tt-inner');
+      await go(page, '#lesson-7'); await page.waitForSelector('.lesson-grid');
+      await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
       const t = await chars(page);
       const at = t.indexOf("'");
       for (const c of t.slice(0, at)) await press(c, '');

@@ -1,5 +1,6 @@
 //! Lesson content: the course, word lists and the fixed (static) lessons.
-//! The data lives in `data/content.json` (exported from the original app by `export-content.js`).
+//! Word lists and static lessons live in `data/content*.json`, the lessons and phrases in
+//! `data/course-*.json`. All texts are our own.
 
 use crate::layout::Script;
 use serde::Deserialize;
@@ -57,12 +58,30 @@ pub struct LibraryLesson {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Content {
+    #[serde(default)]
     pub course: Vec<Lesson>,
+    /// Sentences for the Phrases and Letters modes.
+    #[serde(default)]
+    pub phrases: Vec<String>,
     pub symbol_sentences: BTreeMap<String, Vec<String>>,
     pub hand_words: Vec<String>,
     pub common: Vec<String>,
     pub words: Vec<String>,
     pub library: Vec<LibraryLesson>,
+}
+
+#[derive(Deserialize)]
+struct CourseFile {
+    course: Vec<Lesson>,
+    phrases: Vec<String>,
+}
+
+fn load(words: &str, course: &str) -> Content {
+    let mut c: Content = serde_json::from_str(words).expect("content");
+    let f: CourseFile = serde_json::from_str(course).expect("course");
+    c.course = f.course;
+    c.phrases = f.phrases;
+    c
 }
 
 static CONTENT: OnceLock<Content> = OnceLock::new();
@@ -71,7 +90,7 @@ static CONTENT_UA: OnceLock<Content> = OnceLock::new();
 
 /// The Ukrainian course, words and static lessons.
 pub fn content_ua() -> &'static Content {
-    CONTENT_UA.get_or_init(|| serde_json::from_str(include_str!("../data/content-ua.json")).expect("content-ua.json"))
+    CONTENT_UA.get_or_init(|| load(include_str!("../data/content-ua.json"), include_str!("../data/course-ua.json")))
 }
 
 pub fn content_for(script: Script) -> &'static Content {
@@ -88,5 +107,5 @@ pub fn course_script(course: &[Lesson]) -> Script {
 
 /// The built-in English content (parsed once).
 pub fn content() -> &'static Content {
-    CONTENT.get_or_init(|| serde_json::from_str(include_str!("../data/content.json")).expect("content.json"))
+    CONTENT.get_or_init(|| load(include_str!("../data/content.json"), include_str!("../data/course-en.json")))
 }

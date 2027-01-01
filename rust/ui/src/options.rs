@@ -394,6 +394,7 @@ fn restore_backup() {
                     with(|a| {
                         let m = merge(&a.state, &st, &a.dev);
                         a.state = m.state;
+                        typing_core::progress::drop_old_lessons(&mut a.state);
                     });
                     apply_settings();
                     save_state();

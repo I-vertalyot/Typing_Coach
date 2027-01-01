@@ -2,13 +2,14 @@
 
 use crate::app::{self, go, rnd, save_state, with, with_cx};
 use crate::dom::*;
-use crate::typing::{self, Action, Outcome, Sess};
+use crate::typing::{self, fmt_kpm, Action, Outcome, Sess};
 use std::collections::BTreeSet;
 use typing_core::content::{content_for, LibraryLesson};
 use typing_core::course::allowed_chars;
 use typing_core::drills::make_drill;
 use typing_core::progress::{self as pg, SessionStats};
 use typing_core::layout::Script;
+use typing_core::modes::{self, Mode};
 use typing_core::state::{ExRec, State, Text};
 use typing_core::text::round1;
 
@@ -33,64 +34,131 @@ fn best(rec: Option<ExRec>, stars: u8, st: &SessionStats) -> ExRec {
 
 // ───────────── Learn lessons ─────────────
 
-pub fn start_lesson(idx: usize) {
-    let ei = with(|a| {
-        let l = &a.course[idx];
-        let rec = a.state.lessons.get(&l.id);
-        (0..l.ex.len()).position(|i| !rec.and_then(|r| r.ex.get(&(i as u32))).map(|e| e.s >= 1.0).unwrap_or(false)).unwrap_or(0)
+/// "Record: 261 KPM. 4% faster than last time." Call before the new result is saved.
+fn compare(kind: &str, r: &str, best_before: f64, st: &SessionStats) -> Option<(bool, String)> {
+    let w = round1(st.wpm);
+    let last = with(|a| pg::last_speed(&a.state, kind, r)).filter(|l| *l > 0.0);
+    if best_before <= 0.0 {
+        return Some((true, format!("Your first record here: {} KPM.", fmt_kpm(w))));
+    }
+    let trend = last.map(|l| match ((w / l - 1.0) * 100.0).round() as i64 {
+        0 => " The same speed as last time.".to_string(),
+        d if d > 0 => format!(" {d}% faster than last time."),
+        d => format!(" {}% slower than last time.", -d),
     });
-    start_lesson_exercise(idx, ei);
+    let new = w > best_before;
+    let text = if new { format!("New record: {} KPM! Before: {}.", fmt_kpm(w), fmt_kpm(best_before)) } else { format!("Record: {} KPM.", fmt_kpm(best_before)) };
+    Some((new, text + &trend.unwrap_or_default()))
 }
 
-pub fn start_lesson_exercise(li: usize, ei: usize) {
-    let (l, target, dots, n_lessons) = with(|a| {
-        let l = a.course[li].clone();
-        let rec = a.state.lessons.get(&l.id);
-        let dots = (0..l.ex.len()).map(|i| rec.and_then(|r| r.ex.get(&(i as u32))).map(|e| e.s as i32).unwrap_or(-1)).collect::<Vec<_>>();
-        (l.clone(), pg::target_for(&a.state, l.wpm), dots, a.course.len())
+/// Save the best result of a one-line exercise and count it.
+fn finish_line(rec_id: &str, count_key: &str, stars: u8, st: &SessionStats) {
+    with(|a| {
+        let rec = a.state.lessons.entry(rec_id.to_string()).or_default();
+        let prev = rec.ex.get(&0).copied();
+        rec.ex.insert(0, best(prev, stars, st));
+        if stars >= 1 {
+            let times = pg::done_times(&a.state, count_key);
+            let dev = a.dev.clone();
+            pg::bump_done(&mut a.state, &dev, count_key, times);
+        }
     });
-    let e = l.ex[ei].clone();
-    let n_ex = l.ex.len();
-    let lid = l.id.clone();
-    let title = l.title.clone();
-    let en = l.en.h.clone();
+}
+
+pub fn best_speed(rec_id: &str) -> f64 {
+    with(|a| a.state.lessons.get(rec_id).and_then(|r| r.ex.get(&0)).map(|e| e.w).unwrap_or(0.0))
+}
+
+/// A lesson is one line: patterns with the new keys, then words with them.
+pub fn start_lesson(li: usize) {
+    let (l, target, n_lessons) = with(|a| {
+        let l = a.course[li].clone();
+        let t = pg::target_for(&a.state, l.wpm);
+        (l, t, a.course.len())
+    });
+    let Some(e) = l.ex.first().cloned() else { return };
+    let (lid, title, en) = (l.id.clone(), l.title.clone(), l.en.h.clone());
     let mut s = Sess::new("lesson", &l.title, e.t.clone(), move |st, stars| {
         let before = with(|a| pg::lesson_info(&a.state, &a.course[li]).complete);
-        with(|a| {
-            let rec = a.state.lessons.entry(lid.clone()).or_default();
-            let prev = rec.ex.get(&(ei as u32)).copied();
-            rec.ex.insert(ei as u32, best(prev, stars, st));
-        });
-        record("lesson", &format!("{lid}:{ei}"), &format!("Lesson {}: {}", li + 1, title), st);
-        let now_done = with(|a| pg::lesson_info(&a.state, &a.course[li]).complete);
-        let last = ei == n_ex - 1;
-        let back = Action::new("Back to the lesson", move || go(&format!("#lesson-{}", li + 1)));
-        let mut o = Outcome { lesson_done: (!before && now_done).then(|| en.clone()), ..Default::default() };
-        o.primary = Some(if stars == 0 {
-            Action::new("Try again", move || start_lesson_exercise(li, ei))
-        } else if !last {
-            Action::new("Next exercise", move || start_lesson_exercise(li, ei + 1))
-        } else if now_done && li + 1 < n_lessons {
-            Action::new("Next lesson", move || go(&format!("#lesson-{}", li + 2)))
-        } else {
-            back.clone()
-        });
-        o.secondary = Some(if stars > 0 {
-            Action::new("Try again", move || start_lesson_exercise(li, ei))
-        } else if last {
-            back
-        } else {
-            Action::new("Skip to next", move || start_lesson_exercise(li, ei + 1))
-        });
-        o
+        let r = format!("{lid}:0");
+        let rec = compare("lesson", &r, best_speed(&lid), st);
+        finish_line(&lid, &format!("c_{lid}"), stars, st);
+        // key patterns are not words: they never become weak words
+        let mut st = st.clone();
+        if let Some(w) = st.words.as_mut() {
+            w.retain(|w, _| !pg::is_pattern(w));
+        }
+        record("lesson", &r, &format!("Lesson {}: {}", li + 1, title), &st);
+        let again = Action::new("Try again", move || start_lesson(li));
+        let next = if li + 1 < n_lessons { Action::new("Next lesson", move || go(&format!("#lesson-{}", li + 2))) } else { Action::new("All lessons", || go("#learn")) };
+        let (primary, secondary) = if stars == 0 { (again, next) } else { (next, again) };
+        Outcome { primary: Some(primary), secondary: Some(secondary), record: rec, lesson_done: (!before && stars >= 1).then(|| en.clone()), ..Default::default() }
     });
-    s.sub = format!("Exercise {} of {}", ei + 1, n_ex);
-    s.dots = Some(dots);
-    s.dot = ei;
+    s.sub = format!("Lesson {} of {}", li + 1, n_lessons);
     s.note = e.n.clone();
     s.target = target;
     s.back_label = format!("Lesson {}", li + 1);
     s.back_href = format!("#lesson-{}", li + 1);
+    typing::start(s);
+}
+
+// ───────────── Phrases, letters from phrases, all symbols ─────────────
+
+pub fn mode_title(m: Mode) -> &'static str {
+    match m {
+        Mode::Phrases => "Phrases",
+        Mode::Letters => "Letters from phrases",
+        Mode::Symbols => "All symbols",
+    }
+}
+
+/// Each alphabet has its own record ("mode-phrases", "mode-ua-phrases").
+pub fn mode_key(m: Mode) -> String {
+    match with(|a| a.layout.script()) {
+        Script::Latin => m.id().to_string(),
+        Script::Ukrainian => format!("ua-{}", m.id()),
+    }
+}
+
+/// Phrases typed in this round, on this device.
+fn seen_phrases(key: &str) -> Vec<usize> {
+    window().local_storage().ok().flatten().and_then(|s| s.get_item(key).ok().flatten()).unwrap_or_default().split(',').filter_map(|x| x.parse().ok()).collect()
+}
+
+pub fn start_mode(m: Mode) {
+    let mut r = rnd;
+    let layout = with(|a| a.layout.clone());
+    let all = &content_for(layout.script()).phrases;
+    let text = match m {
+        Mode::Phrases => {
+            let store = format!("tt.seen.{}", mode_key(m));
+            let mut seen = seen_phrases(&store);
+            let t = modes::phrases(all, &mut seen, &mut r);
+            if let Ok(Some(s)) = window().local_storage() {
+                let _ = s.set_item(&store, &seen.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","));
+            }
+            t
+        }
+        Mode::Letters => modes::letters(&modes::phrases(all, &mut vec![], &mut r), &mut r),
+        Mode::Symbols => modes::symbols(&layout, &mut r),
+    };
+    let key = mode_key(m);
+    let target = with(|a| pg::target_for(&a.state, match m { Mode::Phrases => 20.0, Mode::Letters => 14.0, Mode::Symbols => 9.0 }));
+    let mut s = Sess::new("mode", mode_title(m), text, move |st, stars| {
+        let id = format!("mode-{key}");
+        let rec = compare("mode", &key, best_speed(&id), st);
+        finish_line(&id, &format!("m_{key}"), stars, st);
+        let mut st = st.clone();
+        if m != Mode::Phrases {
+            st.words = None; // random letters are not words
+        }
+        record("mode", &key, mode_title(m), &st);
+        Outcome { primary: Some(Action::new(if m == Mode::Phrases { "New phrases" } else { "New line" }, move || start_mode(m))), secondary: Some(Action::new("Back to Learn", || go("#learn"))), record: rec, ..Default::default() }
+    });
+    s.sub = "One line".into();
+    s.target = target;
+    s.back_label = "Learn".into();
+    s.back_href = "#learn".into();
     typing::start(s);
 }
 
@@ -114,6 +182,8 @@ pub fn start_library(l: LibraryLesson, pi: usize) {
     let l2 = l.clone();
     let mut s = Sess::new("library", &l.title, text, move |st, stars| {
         let id = l2.id.clone();
+        let before = with(|a| a.state.lessons.get(&format!("lib-{id}")).and_then(|r| r.ex.get(&(pi as u32))).map(|e| e.w).unwrap_or(0.0));
+        let rec = compare("library", &format!("{id}:{pi}"), before, st);
         with(|a| {
             let rec = a.state.lessons.entry(format!("lib-{id}")).or_default();
             let prev = rec.ex.get(&(pi as u32)).copied();
@@ -134,6 +204,7 @@ pub fn start_library(l: LibraryLesson, pi: usize) {
             return Outcome {
                 primary: Some(Action::new(&format!("Continue: part {} of {n}", pi + 2), move || start_library(l3.clone(), pi + 1))),
                 secondary: Some(Action { label: "Stop for today".into(), act: back.act }),
+                record: rec,
                 message: Some(format!("Part {} of {n} done. Continue now, or stop for today and continue from part {} next time.", pi + 1, pi + 2)),
                 ..Default::default()
             };
@@ -142,9 +213,9 @@ pub fn start_library(l: LibraryLesson, pi: usize) {
         let again = Action::new("Try again", move || start_library(l3.clone(), pi));
         let again2 = Action::new("Try again", move || start_library(l4.clone(), pi));
         if stars == 0 {
-            Outcome { primary: Some(again), secondary: Some(back), ..Default::default() }
+            Outcome { primary: Some(again), secondary: Some(back), record: rec, ..Default::default() }
         } else {
-            Outcome { primary: Some(back), secondary: Some(again2), ..Default::default() }
+            Outcome { primary: Some(back), secondary: Some(again2), record: rec, ..Default::default() }
         }
     });
     s.sub = if n > 1 { format!("Part {} of {n}", pi + 1) } else { "Static lesson".into() };
@@ -263,7 +334,7 @@ pub fn start_drill(kind: &str) {
     let mut r = rnd;
     let (common_n, common_name) = (common_count(), common_title());
     let (text, title) = app::ctx_now(|st, cx| {
-        let learned = allowed_chars(cx.course, pg::learned_index(st, cx.course));
+        let learned = pg::known_chars(st, cx.course);
         match kind {
             "learned" => {
                 let lw = learned_words(st, cx.layout.script());

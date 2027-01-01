@@ -7,6 +7,7 @@ pub mod course;
 pub mod drills;
 pub mod files;
 pub mod layout;
+pub mod modes;
 pub mod progress;
 pub mod state;
 pub mod text;

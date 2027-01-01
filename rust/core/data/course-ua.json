@@ -1,0 +1,460 @@
+{
+ "course": [
+  {
+   "id": "ua-st-home",
+   "part": 1,
+   "numRow": null,
+   "title": "Home row",
+   "newChars": "фіваолдж",
+   "show": [
+    "Ф",
+    "І",
+    "В",
+    "А",
+    "О",
+    "Л",
+    "Д",
+    "Ж"
+   ],
+   "wpm": 10,
+   "intro": "Put your left fingers on Ф І В А and your right fingers on О Л Д Ж. Feel the small bumps under А and О: your index fingers always come back there. Press the space bar with your thumb.",
+   "en": {
+    "h": "Switch your Mac to Ukrainian",
+    "p": "This course needs the Ukrainian input source on your Mac.",
+    "list": [
+     "Add it in System Settings → Keyboard → Input Sources: choose “Ukrainian” (not “Legacy”).",
+     "Switch with Control + Space, or with the globe key."
+    ]
+   },
+   "ex": [
+    {
+     "t": "аоаао ооаао оааоо лввлв ллввл вллвв іідід дііді дідід фжфжф жфжжф фжфжж вдало від віл дала вода дві додав влада вдова дід лід два вада додав дала віл вдова дві вода вдало від лід влада дід два вада вдова вдало дві вода додав влада дід лід від дала віл два вада вдало вода вдова додав віл від дід лід",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-pren",
+   "part": 1,
+   "numRow": null,
+   "title": "П, Р, Е and Н",
+   "newChars": "прен",
+   "show": [
+    "П",
+    "Р",
+    "Е",
+    "Н"
+   ],
+   "wpm": 12,
+   "intro": "П and Р are between your index fingers: move one finger sideways. Е and Н are one row up, also for the index fingers (the T and Y keys).",
+   "en": {
+    "h": "Move one finger, not the hand",
+    "p": "Only the index finger moves. The other fingers stay on their keys.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "рпррп прппр ррпрп ннене еннен енеен недавно подорож продав перон поле давно народне пара дерево порвав вперед план фон провал понад одне перо вона перед рано правда рідне провів але одно орел надворі напір вже пів двері прірва нова про народ право над він під нора порвала папір дні рідна одна опора",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-ytkh",
+   "part": 1,
+   "numRow": null,
+   "title": "И, Т, К and Г",
+   "newChars": "иткг",
+   "show": [
+    "И",
+    "Т",
+    "К",
+    "Г"
+   ],
+   "wpm": 13,
+   "intro": "Index fingers again. К and Г are one row up (the R and U keys), И and Т are one row down (the B and N keys).",
+   "en": {
+    "h": "И is not І",
+    "p": "On this layout І is on the home row (the S key) and И is on the B key. Say the sound to yourself as you type it.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "тиитт тиити итити кггкк гккгг ккггк голова лікар інтернет проти гарна кава грати аптека правило години ранок годинник рідко торг грінка коротко гра піти один фото горіти жінка дорога вітер кіно дорогого роки дитина гітара кожна літера говорити таке квітка город лежати одного карта нога питати гроно",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-smush",
+   "part": 1,
+   "numRow": null,
+   "title": "С, М, У and Ш",
+   "newChars": "смуш",
+   "show": [
+    "С",
+    "М",
+    "У",
+    "Ш"
+   ],
+   "wpm": 14,
+   "intro": "У and Ш are above the home row, for the middle fingers (the E and I keys). С is below it, for the left middle finger, and М for the left index finger (the C and V keys).",
+   "en": {
+    "h": "С is easy, М is not",
+    "p": "С is on the same key as the Latin C. М is on the V key, not on the M key.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "шушшу шушуу шушуш мссмс смсмм ссмсм вас вирішити сумку прошу дім наша потім сидіти лише смак усі система інша сусід суп наш сумно шапка могти книгу море можеш купив нарешті кошик супутник може ваш між мішок піску масу машина куди пошук шрот вам нас шепіт спорт смуга друг шукали мало нам стара гроші",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-soft",
+   "part": 1,
+   "numRow": null,
+   "title": "Я, Ь, Б and Ю",
+   "newChars": "яьбю",
+   "show": [
+    "Я",
+    "Ь",
+    "Б",
+    "Ю"
+   ],
+   "wpm": 15,
+   "intro": "The bottom row: Я for the left little finger (the Z key), Ь for the right index finger (M), Б for the right middle finger (the comma key) and Ю for the right ring finger (the period key).",
+   "en": {
+    "h": "Ь comes after a consonant",
+    "p": "The soft sign never starts a word. It often follows Т, Д, Н, Л and С: мить, день, сіль.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "юяююя яююяю юяюяю ьббьь ььбьб ббььб роблю повільно дякую стеля весь банк кілька горою стояти любити неділя будь якість яблука бюро будуть свою люблю осінь життя біля навіть сьогодні доброю яка дідусь любо які жодною мрія робить протягом любов скільки уся гість люто яблуко люди день яма болото одною",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-corners",
+   "part": 1,
+   "numRow": null,
+   "title": "Й, Ц, Щ and З",
+   "newChars": "йцщз",
+   "show": [
+    "Й",
+    "Ц",
+    "Щ",
+    "З"
+   ],
+   "wpm": 15,
+   "intro": "The top row: Й and З for the little fingers (the Q and P keys), Ц and Щ for the ring fingers (the W and O keys).",
+   "en": {
+    "h": "Slow is smooth",
+    "p": "Little and ring fingers are weaker. Type these keys slowly and evenly. Speed comes by itself.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "щщцщц щцщцц цщцщц зйззй йззйз зйзйз складний тощо вокзал яйце якщо палець музика твій цікаво площа назад взяти йдемо місяці ніщо цьому земля гарний дощ йтиме борщ цирк знати щось знайти акція центр довгий щітка без жовтий цукор щоб пізно малий місцями щасливий зовсім газета щастя птиця поганий яйця",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-last",
+   "part": 1,
+   "numRow": null,
+   "title": "Ч, Х, Ї, Є, Ґ and the apostrophe",
+   "newChars": "чхїєґ'",
+   "show": [
+    "Ч",
+    "Х",
+    "Ї",
+    "Є",
+    "Ґ",
+    "'"
+   ],
+   "wpm": 15,
+   "intro": "Ч is for the left ring finger (the X key). Х, Ї, Є and the apostrophe are all for the right little finger, at the right edge. Ґ is on the key left of 1. On European keyboards it is next to the left Shift.",
+   "en": {
+    "h": "The apostrophe",
+    "p": "It comes before Я, Ю, Є, Ї, most often after Б, П, В, М, Ф, Р. It has its own key at the right edge, so you don’t need Shift.",
+    "list": [
+     "п'ять, м'яч, здоров'я",
+     "сім'я, пам'ять, комп'ютер"
+    ]
+   },
+   "ex": [
+    {
+     "t": "чхчхх хчхчх ххччх єєїїє єїєїє їїєєї ґудзик немає червоний м'яч льох країна заєць трохи їде п'є ґанок читати хвилина ґанку дев'ять їсти читаю обоє ґрунт їхнє пам'ять їхати чекати м'ясо ніч об'єкт їду холодно м'який маєш хоче їжа сім'я холод частина їжак троє своє їхньої подвір'я причина моє п'ю хмара",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-short",
+   "part": 1,
+   "numRow": null,
+   "title": "Short words",
+   "newChars": "",
+   "show": [],
+   "wpm": 17,
+   "intro": "You know every letter now. These are the short words you type most often. Keep an even rhythm, also over the spaces.",
+   "en": {
+    "h": "Г and Ґ",
+    "p": "Г is a common letter. Ґ is rare: it comes in lesson 7, on the key left of 1.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "і в на не що я з у то це він до ти як а та за ми ви їх її мій твій наш ваш хто де чи бо ще вже там тут так ні рік день час дім друг син ніч сон ліс лід сад чай сік суп сир хліб стіл ключ рух шум сніг дощ зуб ніс око мед рис гра йти їсти пити ось коли куди тому щоб собі мені тобі нам вам сам усе два три п'ять шість сім вісім сто",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-long",
+   "part": 1,
+   "numRow": null,
+   "title": "Long words",
+   "newChars": "",
+   "show": [],
+   "wpm": 16,
+   "intro": "Long words look hard, but they are made of small parts you already know. Don’t stop in the middle of a word.",
+   "en": {
+    "h": "Relax your shoulders",
+    "p": "Sit up straight, keep your wrists level, and let your shoulders drop. Tension makes mistakes.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "найкращий відповідальність можливість суспільство університет підприємство середовище незалежність мистецтво подорожувати спілкування дослідження зображення повідомлення користувач безпосередньо справедливість майбутнє запам'ятовувати впевненість різноманітний сьогоднішній громадський післязавтра",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-capitals",
+   "part": 1,
+   "numRow": null,
+   "title": "Capitals, comma and period",
+   "newChars": "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ,.",
+   "show": [
+    "Shift",
+    ",",
+    "."
+   ],
+   "wpm": 16,
+   "intro": "Hold Shift with the little finger of one hand and press the letter with the other hand. The period is on the key right of Ю, and Shift with the same key gives a comma.",
+   "en": {
+    "h": "Shift with the other hand",
+    "p": "For a letter on the left, use the right Shift. For a letter on the right, use the left Shift. One hand never does both jobs.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "Андрій, Богдан, Віра, Ганна, Дмитро, Єва, Жанна, Зоя, Іван, Їжак, Катерина, Леся, Марко, Назар, Оксана, Петро, Роман, Софія, Тарас, Уляна, Федір, Христина, Юрій, Яна. Київ, Львів, Одеса, Харків, Чернівці, Прага. Мене звати Олена. Я живу в Полтаві. Це мій брат Павло. Ми любимо Карпати, Дніпро і Чорне море.",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-marks",
+   "part": 1,
+   "numRow": null,
+   "title": "Question marks, quotes and hyphen",
+   "newChars": "?!\":-",
+   "show": [
+    "?",
+    "!",
+    "\"",
+    ":",
+    "-"
+   ],
+   "wpm": 16,
+   "intro": "These marks are on the number row, with Shift: ! on 1, quotes on 2, the colon on 6 and ? on 7. The hyphen is right of 0, without Shift.",
+   "en": {
+    "h": "Different from English",
+    "p": "The question mark is on 7, not next to the right Shift. The colon is on 6, and quotes are on 2.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "Хто? Де? Коли? Чому? Так! Ні! Ура! Стій! \"Так\" \"Ні\" \"Може\" будь-хто, будь-що, по-перше, жовто-синій. Купи три речі: хліб, молоко, чай. \"Ти йдеш?\" питає Оля. \"Так, уже йду!\" Мій план: сніданок, робота, прогулянка. Як справи? Чудово! Він сказав: \"До зустрічі!\" А ти куди? По-моєму, це дуже просто!",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-numbers",
+   "part": 1,
+   "numRow": null,
+   "title": "Numbers",
+   "newChars": "0123456789",
+   "show": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "0"
+   ],
+   "wpm": 15,
+   "intro": "Reach up to the top row from the home row, and come back after every number. 1 to 5 are for the left hand, 6 to 0 for the right hand.",
+   "en": {
+    "h": "Writing time and dates",
+    "p": "Time uses a colon: 9:30. In a date, the parts are separated by periods: 24.08.2026.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "44744 77477 38833 83388 29922 92299 10011 01100 56655 65566 12 34 56 78 90 2027 1991 У році 365 днів, у добі 24 години. Кабінет 415 на 4 поверсі. Автобус їде о 7:35, а прибуває о 9:20. Вона народилася 16 травня 1987 року. Треба купити 12 яєць, 3 лимони і 250 грамів цукру. Сторінка 306, рядок 48.",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "ua-st-numrow-left",
+   "part": 1,
+   "numRow": [
+    1,
+    5
+   ],
+   "title": "Symbols on 1 to 5",
+   "newChars": "",
+   "show": [],
+   "wpm": 13,
+   "intro": "",
+   "en": {
+    "h": "The № sign",
+    "p": "№ means “number” and is on 3. Put a space after it: № 5.",
+    "list": []
+   },
+   "ex": []
+  },
+  {
+   "id": "ua-st-numrow-right",
+   "part": 1,
+   "numRow": [
+    6,
+    10
+   ],
+   "title": "Symbols on 6 to 0",
+   "newChars": "",
+   "show": [],
+   "wpm": 13,
+   "intro": "",
+   "en": {
+    "h": "Brackets",
+    "p": "There is no space inside brackets: (ось так). Both brackets are for the right hand.",
+    "list": []
+   },
+   "ex": []
+  },
+  {
+   "id": "ua-st-numrow-all",
+   "part": 1,
+   "numRow": [
+    1,
+    10
+   ],
+   "title": "The whole top row",
+   "newChars": "",
+   "show": [],
+   "wpm": 14,
+   "intro": "",
+   "en": {
+    "h": "Look at the text, not the keys",
+    "p": "Symbols are slow at first because your eyes want to look down. Say the symbol, press it, and look back at the text.",
+    "list": []
+   },
+   "ex": []
+  },
+  {
+   "id": "ua-st-exam",
+   "part": 1,
+   "numRow": null,
+   "title": "Exam",
+   "newChars": "",
+   "show": [],
+   "wpm": 18,
+   "intro": "Everything from this course in one text: small and capital letters, numbers and punctuation. Take your time and aim for 97% accuracy.",
+   "en": {
+    "h": "Reach up and come back",
+    "p": "After Е or Н, bring the finger straight back to the home row. This habit makes you faster later.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "У суботу, 14 червня, Соломія і Юрко поїхали до озера потягом о 8:25. \"Це далеко?\" запитав Юрко. \"Ні, лише 40 хвилин,\" відповіла вона. На сніданок був свіжий хліб, джем і дві чашки кави. Об 11:30 вже пекло сонце, а вода була ще крижана! Хто стрибнув першим? Звісно, Юрко. \"Зовсім не холодно,\" збрехав він.",
+     "n": null
+    }
+   ]
+  }
+ ],
+ "phrases": [
+  "Чайник завжди закипає тоді, коли на нього ніхто не чекає.",
+  "Коротка прогулянка після обіду рятує довгий робочий день.",
+  "Мій сусід поливає квіти щоранку рівно о шостій.",
+  "Хочеш закінчити раніше - почни з найважчого.",
+  "Останній потяг відходить о 23:45, тому не запізнюйся.",
+  "Вона пише по одній сторінці на день, навіть у неділю.",
+  "Хороший інструмент тихий: ти забуваєш, що він у руках.",
+  "Чому шкарпетки завжди зникають по одній?",
+  "Мапа була стара, але річка текла на тому самому місці.",
+  "Ніхто не помічав кота, доки не зник пиріг.",
+  "Поверни ліворуч біля пекарні, а далі йди на запах кави.",
+  "Чистий стіл у цій хаті живе хвилин п'ятнадцять.",
+  "Він навчився готувати, бо втомився від бутербродів.",
+  "Дощ по даху - найкраща музика для читання.",
+  "\"Ми вже приїхали?\" запитав хлопчик удев'яте.",
+  "Гора здається малою, доки не почнеш підніматися.",
+  "Кожне місто звучить інакше о п'ятій ранку.",
+  "Збережи чек, він знадобиться тобі в четвер.",
+  "Дідусь міг полагодити будь-який годинник, крім власного.",
+  "У крамниці продають три речі: хліб, молоко і новини.",
+  "Старі мости вчать терпіння, бо їх переходять повільно.",
+  "Запиши зараз, бо до вечері забудеш.",
+  "Собака гавкав на сніговика аж до самого вечора.",
+  "Ми посадили вісім дерев, і сім із них уже вищі за мене.",
+  "Гарне запитання часто цінніше за швидку відповідь.",
+  "Бібліотека зачиняється о дев'ятій, але світло ще горить.",
+  "Вона взяла дві книжки, теплий светр і жодної парасольки.",
+  "Доїхати туди можна за двадцять хвилин, а припаркуватися за годину.",
+  "У рецепті одна цибулина, але я завжди кладу дві.",
+  "Птахи не дивляться прогноз погоди перед тим, як співати.",
+  "Вправляйся щодня потроху, і руки самі все запам'ятають.",
+  "Ліфт не працював, тому ми рахували сходи: їх було 112.",
+  "Він сказав: \"Я знаю короткий шлях,\" і ми йшли три години.",
+  "Міцний чай, м'яке світло і тиша: ідеальний вечір.",
+  "Місяць світив так яскраво, що ліхтарям стало соромно.",
+  "Немає нічого смачнішого за борщ після дня на морозі.",
+  "У нашому гурті четверо музикантів і п'ять різних думок.",
+  "Завжди дякуй тому, хто ніс важчий край.",
+  "Старе радіо грає, тільки якщо тримати антену рукою.",
+  "Сад не можна підігнати, зате в ньому можна посидіти.",
+  "Хтось забув червону парасольку в ранковому автобусі.",
+  "Найшвидший спосіб загубити ручку - комусь її позичити.",
+  "На кухні грав джаз, а на сковороді горіли млинці.",
+  "На вершині пагорба всі раптом замовкли.",
+  "Телефон знає дорогу, але не знає, який там краєвид.",
+  "Два колеса, одна дорога і жодного плану: така була відпустка.",
+  "Учителька намалювала коло і спитала, де воно починається.",
+  "Зима тут довга, тому люди фарбують хати в жовтий колір.",
+  "Я просив місце біля вікна, а отримав краєвид на крило.",
+  "Лисиця перейшла дорогу так, ніби поспішала на зустріч.",
+  "Маленькі кроки - теж кроки, навіть у поганий день.",
+  "Пекар починає працювати, коли останні гості йдуть додому.",
+  "Хто з'їв останнє печиво? Звичайно, ніхто!",
+  "У неї чудовий почерк, але прочитати його не може ніхто.",
+  "Море було спокійне, човен старий, а капітан спав.",
+  "Зачиняй двері тихенько: уся хата прислухається."
+ ]
+}

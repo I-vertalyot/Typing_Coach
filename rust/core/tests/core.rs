@@ -38,6 +38,9 @@ fn drills_use_only_learned_characters_on_every_layout() {
         assert_eq!(course.len(), 16);
         for (idx, l) in course.iter().enumerate() {
             let allowed = allowed_chars(&course, idx as isize);
+            assert_eq!(l.ex.len(), 1, "{id} {}: a lesson is one line", l.id);
+            assert!(l.ex[0].t.chars().count() <= 345, "{id} {} is too long", l.id);
+            assert!(!l.intro.is_empty());
             for (i, e) in l.ex.iter().enumerate() {
                 let extra: String = e.t.chars().filter(|c| !allowed.contains(c)).collect();
                 assert!(extra.is_empty(), "{id} {} ex{} uses not-yet-learned {extra:?}", l.id, i + 1);
@@ -45,7 +48,7 @@ fn drills_use_only_learned_characters_on_every_layout() {
                 assert!(miss.is_empty(), "{id} {} ex{} cannot be typed: {miss:?}", l.id, i + 1);
             }
             if let Some([a, b]) = l.num_row {
-                assert!(l.ex.len() >= 3, "{id} {} has {} exercises", l.id, l.ex.len());
+                assert!(l.ex[0].t.chars().count() >= 60, "{id} {}: {}", l.id, l.ex[0].t);
                 assert_eq!(l.show.len(), (b - a + 1) as usize, "{id} {}", l.id);
             }
         }
@@ -408,4 +411,66 @@ fn ukrainian_layout_texts_and_words() {
     let t = pick_drill(&st, &course, 20, &mut rng);
     assert!(t.contains('щ') && !t.contains('q'), "{t}");
     assert!(!content_for(Script::Ukrainian).library.is_empty());
+}
+
+#[test]
+fn old_course_results_are_deleted_and_the_rest_stays() {
+    let rec = || LessonRec { ex: [(0, ExRec { s: 3.0, w: 20.0, a: 98.0 })].into() };
+    let mut st = State::default();
+    for id in ["home-row", "numrow-all", "ua-home-row", "st-home", "ua-st-home", "lib-home-row-warmup", "mode-phrases"] {
+        st.lessons.insert(id.into(), rec());
+    }
+    assert!(drop_old_lessons(&mut st));
+    assert_eq!(st.lessons.keys().cloned().collect::<BTreeSet<_>>(), ["st-home", "ua-st-home", "lib-home-row-warmup", "mode-phrases"].map(String::from).into());
+    assert!(!drop_old_lessons(&mut st));
+    // no new lesson uses an old id
+    for id in ["us", "ua"] {
+        for l in resolve_course(&Layout::build(id)) {
+            st.lessons.insert(l.id.clone(), rec());
+        }
+    }
+    assert!(!drop_old_lessons(&mut st));
+}
+
+#[test]
+fn lessons_teach_new_keys_first_and_modes_make_one_line() {
+    use typing_core::content::content_for;
+    use typing_core::modes::{letters, phrases, symbols, LINE};
+    let mut r = XorShift::new(5);
+    let mut rng = || r.next_f64();
+    for id in ["us", "ua"] {
+        let lay = Layout::build(id);
+        let course = resolve_course(&lay);
+        for l in course.iter().take(6) {
+            let first: String = l.ex[0].t.split(' ').take(4).collect();
+            assert!(first.chars().all(|c| l.new_chars.contains(c)), "{} starts with its new keys: {first}", l.id);
+        }
+        let words = dictionary(&course);
+        assert!(words.iter().all(|w| !is_pattern(w)) && words.len() > 400);
+        // every phrase once before any comes again
+        let all = &content_for(lay.script()).phrases;
+        let (mut seen, mut typed) = (vec![], vec![]);
+        while typed.len() + 8 < all.len() {
+            let t = phrases(all, &mut seen, &mut rng);
+            assert!(t.chars().count() <= LINE + 15 && t.chars().count() > 200, "{t}");
+            assert!(t.chars().all(|c| lay.has(c)), "{t}");
+            typed.extend(all.iter().filter(|p| t.contains(p.as_str())).cloned());
+        }
+        assert_eq!(typed.iter().collect::<BTreeSet<_>>().len(), typed.len());
+        for _ in 0..30 {
+            assert!(!phrases(all, &mut seen, &mut rng).is_empty());
+        }
+        let p = phrases(all, &mut vec![], &mut rng);
+        let m = letters(&p, &mut rng);
+        let sorted = |s: &str| { let mut v: Vec<char> = s.chars().collect(); v.sort(); v };
+        assert!(m != p && sorted(&m) == sorted(&p));
+    }
+    for id in &data().order {
+        let lay = Layout::build(id);
+        let t = symbols(&lay, &mut rng);
+        assert!(t.chars().all(|c| lay.has(c)) && t.split(' ').all(|w| w.chars().count() == 5), "{id} {t}");
+        let n = |c: char| t.chars().filter(|x| *x == c).count();
+        let counts: Vec<usize> = lay.char_to_key.keys().filter(|c| **c != ' ').map(|c| n(*c)).collect();
+        assert!(counts.iter().max().unwrap() - counts.iter().min().unwrap() <= 1, "{id}: equally often");
+    }
 }

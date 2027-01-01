@@ -81,6 +81,7 @@ pub fn remote_state(json: &str) {
     let (vs_local, vs_remote) = with(|a| {
         let m = merge(&a.state, &remote, &a.dev);
         a.state = m.state;
+        typing_core::progress::drop_old_lessons(&mut a.state);
         (m.changed_vs_local, m.changed_vs_remote)
     });
     if vs_remote {
@@ -686,6 +687,10 @@ pub fn start() {
             a.dev = dev;
             a.loaded = true;
         });
+        // the old course was replaced: its results go away
+        if with(|a| typing_core::progress::drop_old_lessons(&mut a.state)) {
+            save_state();
+        }
         apply_settings();
         crate::background::load();
         render_shell();

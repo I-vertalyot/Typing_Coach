@@ -176,21 +176,42 @@ pub fn hand_stats(st: &State, layout: &Layout) -> (Option<f64>, Option<f64>) {
 
 // ───────────── Dictionary ─────────────
 
+/// A key pattern of a lesson ("fjjfj"), not a word.
+pub fn is_pattern(w: &str) -> bool {
+    w.chars().count() == 5 && w.chars().collect::<BTreeSet<_>>().len() <= 2
+}
+
+/// Lessons of the course before January 2027. It was replaced, and its results are deleted.
+const OLD_LESSONS: [&str; 16] = ["home-row", "e-i", "r-u", "t-o", "g-h", "n-m", "c-v", "w-y", "p-b", "q-x-z", "capitals", "punctuation", "numbers", "numrow-left", "numrow-right", "numrow-all"];
+
+/// Delete the results of the old course. Returns whether there were any.
+pub fn drop_old_lessons(st: &mut State) -> bool {
+    let n = st.lessons.len();
+    st.lessons.retain(|id, _| !(OLD_LESSONS.contains(&id.as_str()) || id.starts_with("ua-") && !id.starts_with("ua-st-")));
+    st.lessons.len() != n
+}
+
+/// How many times something was finished ("c_<lesson>", "m_<mode>"), on all devices.
+pub fn done_times(st: &State, key: &str) -> u32 {
+    sum_nums(&st.lib_done_by_dev).get(key).copied().unwrap_or(0.0) as u32
+}
+
+/// Speed of the last time you did the same exercise.
+pub fn last_speed(st: &State, kind: &str, r: &str) -> Option<f64> {
+    st.history.iter().rev().find(|x| x.k == kind && x.r == r).map(|x| x.w)
+}
+
 /// Real words for drills: the word lists plus the words from the lessons.
 pub fn dictionary(course: &[Lesson]) -> Vec<String> {
     let c = content_for(course_script(course));
     let mut set: BTreeSet<String> = c.words.iter().chain(c.common.iter()).cloned().collect();
-    for (li, l) in course.iter().enumerate() {
-        for (ei, e) in l.ex.iter().enumerate() {
-            // skip the pure key drills and letter runs like "sss"
-            if l.part == 1 && (ei == 0 || (li == 0 && ei < 3)) {
-                continue;
-            }
+    for l in course {
+        for e in &l.ex {
             for w in e.t.to_lowercase().split(|ch: char| !(is_word_letter(ch) || ch == '\'' && course_script(course) == Script::Ukrainian)) {
                 let mut cs = w.chars();
                 let first = cs.next();
                 let run = first.map(|f| w.chars().all(|x| x == f)).unwrap_or(true);
-                if w.chars().count() > 1 && w.chars().any(|x| "aeiouyаеєиіїоуюя".contains(x)) && !run {
+                if w.chars().count() > 1 && w.chars().any(|x| "aeiouyаеєиіїоуюя".contains(x)) && !run && !is_pattern(w) {
                     set.insert(w.to_string());
                 }
             }
@@ -290,7 +311,7 @@ pub fn weak_drill(st: &State, course: &[Lesson], count: usize, rng: Rng) -> Stri
 
 /// Words typed with one hand only on this layout: (words, their keys, weak keys to favour).
 pub fn hand_words(st: &State, course: &[Lesson], layout: &Layout, hand: &str) -> (Vec<String>, BTreeSet<char>, Vec<char>) {
-    let learned = allowed_chars(course, learned_index(st, course));
+    let learned = known_chars(st, course);
     let mut set: BTreeSet<char> = [' '].into();
     for c in layout.script().alphabet().chars() {
         if layout.hand_of(c) == Some(hand) {

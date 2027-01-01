@@ -29,6 +29,8 @@ pub struct Outcome {
     pub primary: Option<Action>,
     pub secondary: Option<Action>,
     pub message: Option<String>,
+    /// Your record and how you did compared with last time; true: a new record.
+    pub record: Option<(bool, String)>,
     /// The English tip of a lesson that was just completed.
     pub lesson_done: Option<String>,
 }
@@ -607,6 +609,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
                         h("span").cls("miss").child(keycap(&key_label(*c), if *c == ' ' { "wide" } else { "" })).txt(&format!("×{n}"))
                     }))
                 })
+                .opt(out.record.as_ref().map(|(new, t)| h("p").cls(if *new { "res-record new" } else { "res-record" }).txt(t)))
                 .child(h("p").cls("small muted").txt(&format!("3 stars: 97% accuracy and {} keys per minute.", kpm(sess.target))))
                 .opt(out.lesson_done.as_ref().map(|en| h("div").cls("res-lesson").child(h("strong").txt("Lesson complete!")).txt(" You learned: ").child(h("span").cls("tag en").txt(if with(|a| a.layout.script()) == Script::Ukrainian { "Tip" } else { "English" })).txt(en)))
                 .opt(out.message.as_ref().map(|m| h("p").txt(m)))

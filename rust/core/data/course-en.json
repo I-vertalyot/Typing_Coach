@@ -1,0 +1,515 @@
+{
+ "course": [
+  {
+   "id": "st-home",
+   "part": 1,
+   "numRow": null,
+   "title": "Home row",
+   "newChars": "asdfjkl",
+   "show": [
+    "A",
+    "S",
+    "D",
+    "F",
+    "J",
+    "K",
+    "L"
+   ],
+   "wpm": 10,
+   "intro": "Put your left fingers on A S D F and your right fingers on J K L and the key next to L. Feel the small bumps on F and J: your index fingers always come back there. Press the space bar with your thumb.",
+   "en": {
+    "h": "The verb “ask”",
+    "p": "“Ask” is one of the most useful verbs in English.",
+    "list": [
+     "ask a question",
+     "ask for help (not “ask help”)",
+     "ask someone to do something: I asked my friend to check my email."
+    ]
+   },
+   "ex": [
+    {
+     "t": "jffjj fjjfj jjffj kdkkd ddkkd dkddk lslls sllss sllsl jajaj ajajj aajaj fall flask lad sad ask fad alas salad dad lass add all flask ask fad fall lad lass add salad alas dad sad all ask flask fad fall sad alas add lass salad dad lad all flask ask fall fad alas salad lass lad add sad dad all ask",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-ghei",
+   "part": 1,
+   "numRow": null,
+   "title": "G, H, E and I",
+   "newChars": "ghei",
+   "show": [
+    "G",
+    "H",
+    "E",
+    "I"
+   ],
+   "wpm": 12,
+   "intro": "G and H are between your index fingers: move one finger sideways. E is above D for the left middle finger, and I is above K for the right one. Come back to the home row after every key.",
+   "en": {
+    "h": "Past tense with -ed",
+    "p": "Many verbs make the past tense with -ed:",
+    "list": [
+     "ask → asked",
+     "add → added",
+     "fail → failed",
+     "like → liked",
+     "Yesterday I asked a question."
+    ]
+   },
+   "ex": [
+    {
+     "t": "ghhgg ghhgh hgghg eeiie ieeie eeiei his flag sailed siege sigh hedge ahead eagle she ill file shelf legal hill leg high age dish edge side hall gas filled head glad ideal gad failed hide ledge had egg fish jail half glass shall skill has did kid slide life liked files said aided field idea ideas",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-rtuy",
+   "part": 1,
+   "numRow": null,
+   "title": "R, T, U and Y",
+   "newChars": "rtuy",
+   "show": [
+    "R",
+    "T",
+    "U",
+    "Y"
+   ],
+   "wpm": 13,
+   "intro": "All four are for the index fingers, one row up: R and T with the left one, U and Y with the right one. Y is the longest reach.",
+   "en": {
+    "h": "“Read”: one spelling, two sounds",
+    "p": "“Read” has the same spelling in the present and the past, but not the same sound.",
+    "list": [
+     "Now: I read (say “reed”) every day.",
+     "Yesterday: I read (say “red”) a book."
+    ]
+   },
+   "ex": [
+    {
+     "t": "rurur ururr rruur ytyty ttyyt ttyty sure fury test hardly tidy trust just ready yes sturdy duty suggest early rule yet feature user healthy guy area adult sky read truth already sugar usually tray rely this hull jury gray father study the ugly there guide jelly fairy jug style rare dusty rules great",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-qwop",
+   "part": 1,
+   "numRow": null,
+   "title": "Q, W, O and P",
+   "newChars": "qwop",
+   "show": [
+    "Q",
+    "W",
+    "O",
+    "P"
+   ],
+   "wpm": 14,
+   "intro": "Ring fingers go up to W and O, little fingers to Q and P. Keep the other fingers on the home row.",
+   "en": {
+    "h": "to, too, two",
+    "p": "These three words sound the same:",
+    "list": [
+     "to: I want to learn. I go to work.",
+     "too: It is too long. Me too!",
+     "two: two ideas (the number 2)"
+    ]
+   },
+   "ex": [
+    {
+     "t": "wwowo wowow owwoo pqpqp qqpqp qpqqp liquid whip told law quality airport quote purple with draw tutor quilt youth paper queue tower follow equip require power request while quiet shop always pillow quarter quite toward post sweep square photo weak support words well why happy who wild play today",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-vbnm",
+   "part": 1,
+   "numRow": null,
+   "title": "V, B, N and M",
+   "newChars": "vbnm",
+   "show": [
+    "V",
+    "B",
+    "N",
+    "M"
+   ],
+   "wpm": 15,
+   "intro": "These are on the bottom row, for the index fingers: V and B with the left one, N and M with the right one.",
+   "en": {
+    "h": "“a” or “an”?",
+    "p": "Use “a” before a consonant sound and “an” before a vowel sound. Listen to the sound, not the letter.",
+    "list": [
+     "a list, a goal, a user (“user” starts with a “you” sound)",
+     "an idea, an email, an hour (the h is silent)"
+    ]
+   },
+   "ex": [
+    {
+     "t": "vmvmv vvmmv vvmvm nbnbn nbbnn bnbnb version member believe mention brave under love movie build time boy reminder able known private book format value from long about visit vine grammar but never somebody drive break learning mother brother video move button many view big mistakes above than may",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-xc",
+   "part": 1,
+   "numRow": null,
+   "title": "X, C, comma and period",
+   "newChars": "xc,.",
+   "show": [
+    "X",
+    "C",
+    ",",
+    "."
+   ],
+   "wpm": 15,
+   "intro": "C and the comma are for the middle fingers, X and the period for the ring fingers, one row down. Type a space after a comma and after a period.",
+   "en": {
+    "h": "“advice” or “advise”?",
+    "p": "“Advice” is a noun. “Advise” is a verb.",
+    "list": [
+     "Can you give me some advice? (not “an advice” or “advices”)",
+     "I advise you to start slowly."
+    ]
+   },
+   "ex": [
+    {
+     "t": "c,c,c ,c,c, c,cc, ..xx. x.x.. x..xx excite, exact. extra clear, taxi. country sentence, mixed. correct exactly, six. tax exam, car. school wax, taxes. place policy, explain. except expect, cactus. box fix, discover. example fact, text. active expert, next. much context, exercise. city extract,",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-z",
+   "part": 1,
+   "numRow": null,
+   "title": "Z, slash, ? and !",
+   "newChars": "z/?!",
+   "show": [
+    "Z",
+    "/",
+    "?",
+    "!"
+   ],
+   "wpm": 15,
+   "intro": "Z is for the left little finger and the slash for the right one. Hold the left Shift and press the slash key for ?. The ! is on the 1 key, with the right Shift.",
+   "en": {
+    "h": "“explain it to me”",
+    "p": "After “explain”, put “to” before the person:",
+    "list": [
+     "Can you explain this to me? (not “explain me”)",
+     "Please explain the rule to my friend."
+    ]
+   },
+   "ex": [
+    {
+     "t": "zz/z/ z//zz /z/zz ??!?! !?!!? ?!??! zero zone zip zoom lazy crazy pizza puzzle prize dozen buzz size jazz quiz frozen yes/no on/off and/or in/out day/night wow! stop! go! look! hooray! why? who? when? where? how? what size? is it lazy? no! amazing! a dozen pizzas? yes! ready? go! black/white zigzag! freeze! what a prize!",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-short",
+   "part": 1,
+   "numRow": null,
+   "title": "Short words",
+   "newChars": "",
+   "show": [],
+   "wpm": 18,
+   "intro": "You know every letter now. These are the short words you type most often. Keep an even rhythm, also over the spaces.",
+   "en": {
+    "h": "Question words",
+    "p": "Start questions with these words:",
+    "list": [
+     "who: a person",
+     "what: a thing",
+     "where: a place",
+     "when: a time",
+     "why: a reason",
+     "which: a choice",
+     "how: a way to do something"
+    ]
+   },
+   "ex": [
+    {
+     "t": "the and for you not but his her she was are all can had one our out day get has him how man new now old see two way who boy did its let put say too use big end far few got run set try ask men own why yes yet off air any bad bed box car cut dog eat eye fly hot job key law leg lot low map mix pay red sea sit six sky sun ten top war win zoo",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-long",
+   "part": 1,
+   "numRow": null,
+   "title": "Long words",
+   "newChars": "",
+   "show": [],
+   "wpm": 17,
+   "intro": "Long words look hard, but they are made of small parts you already know. Don’t stop in the middle of a word.",
+   "en": {
+    "h": "“please”",
+    "p": "“Please” makes a request polite. Use it once, at the start or at the end:",
+    "list": [
+     "Please check my email.",
+     "Could you check my email, please?"
+    ]
+   },
+   "ex": [
+    {
+     "t": "important different together something government development information experience education university understand particular available community technology management performance international relationship environment opportunity temperature comfortable conversation immediately professional responsibility extraordinary",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-capitals",
+   "part": 1,
+   "numRow": null,
+   "title": "Capital letters",
+   "newChars": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "show": [
+    "Shift"
+   ],
+   "wpm": 17,
+   "intro": "Hold Shift with the little finger of one hand and press the letter with the other hand. For a letter on the left, use the right Shift. For a letter on the right, use the left one.",
+   "en": {
+    "h": "Capital letters",
+    "p": "Use a capital letter for:",
+    "list": [
+     "the start of a sentence",
+     "the word “I”",
+     "names and places: Anna, Prague, London",
+     "languages and nationalities: English, Czech",
+     "days and months: Monday, May"
+    ]
+   },
+   "ex": [
+    {
+     "t": "Ada Ben Carl Dora Emma Frank Grace Hugo Iris Jack Kate Leo Mary Nina Oscar Paul Quinn Rosa Sam Tina Uma Victor Wendy Xavier Yara Zoe. Paris, Prague, Kyiv, London, Madrid, Tokyo. Monday, Friday, Sunday. May, June, July. I am Emma. He is Hugo. We live in Prague. My friend Victor is from Kyiv. Good morning, Mr. Brown.",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-marks",
+   "part": 1,
+   "numRow": null,
+   "title": "Quotes, colon and hyphen",
+   "newChars": "'\":-",
+   "show": [
+    "'",
+    "\"",
+    ":",
+    "-"
+   ],
+   "wpm": 17,
+   "intro": "The apostrophe is right of the semicolon; with Shift it becomes a quotation mark. Shift and the semicolon key give a colon. The hyphen is right of 0. All four are for the right little finger.",
+   "en": {
+    "h": "Short forms",
+    "p": "In friendly writing, we often join two words:",
+    "list": [
+     "I’m = I am",
+     "don’t = do not",
+     "can’t = cannot",
+     "it’s = it is (but “its” means “belonging to it”: the app and its lessons)"
+    ]
+   },
+   "ex": [
+    {
+     "t": "it's I'm don't can't we're you'll that's he'd \"yes\" \"no\" \"maybe\" \"Hello!\" she said. well-known, part-time, twenty-one, up-to-date. Buy three things: milk, bread, tea. \"Don't worry,\" he said, \"it's easy.\" Remember: slow is smooth. \"Is it Anna's book?\" \"No, it's Ben's.\" My plan: a ten-minute walk.",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-numbers",
+   "part": 1,
+   "numRow": null,
+   "title": "Numbers",
+   "newChars": "0123456789",
+   "show": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "0"
+   ],
+   "wpm": 16,
+   "intro": "Reach up to the top row from the home row, and come back after every number. 1 to 5 are for the left hand, 6 to 0 for the right hand.",
+   "en": {
+    "h": "Words or digits?",
+    "p": "In formal writing, small numbers are often words: three ideas, two days. Big numbers, dates and times use digits: 25 people, May 12, 9:30.",
+    "list": []
+   },
+   "ex": [
+    {
+     "t": "44744 77477 38833 83388 29922 92299 10011 01100 56655 65566 12 34 56 78 90 2027 1999 365 days, 24 hours, 60 minutes. Room 415 is on floor 4. The bus leaves at 7:35 and comes at 9:20. Call 555 0198. She was born on 16 May 1987. We need 12 eggs, 3 lemons and 250 grams of sugar. Page 306, line 48.",
+     "n": null
+    }
+   ]
+  },
+  {
+   "id": "st-numrow-left",
+   "part": 1,
+   "numRow": [
+    1,
+    5
+   ],
+   "title": "Symbols on 1 to 5",
+   "newChars": "",
+   "show": [],
+   "wpm": 14,
+   "intro": "",
+   "en": {
+    "h": "Reading symbols aloud",
+    "p": "Say symbols as words when you read them:",
+    "list": [
+     "! exclamation mark",
+     "@ at: anna@mail.com is “anna at mail dot com”",
+     "# hash",
+     "£ pound, $ dollar, § section",
+     "% percent: 20% is “twenty percent”"
+    ]
+   },
+   "ex": []
+  },
+  {
+   "id": "st-numrow-right",
+   "part": 1,
+   "numRow": [
+    6,
+    10
+   ],
+   "title": "Symbols on 6 to 0",
+   "newChars": "",
+   "show": [],
+   "wpm": 14,
+   "intro": "",
+   "en": {
+    "h": "And, brackets and stars",
+    "p": "Some symbols have short English names:",
+    "list": [
+     "& and: Tom & Anna",
+     "( ) brackets: (see page 4)",
+     "* star or asterisk",
+     "/ slash: yes/no"
+    ]
+   },
+   "ex": []
+  },
+  {
+   "id": "st-numrow-all",
+   "part": 1,
+   "numRow": [
+    1,
+    10
+   ],
+   "title": "The whole top row",
+   "newChars": "",
+   "show": [],
+   "wpm": 15,
+   "intro": "",
+   "en": {
+    "h": "Prices and percent",
+    "p": "The currency sign comes before the number, the percent sign after it:",
+    "list": [
+     "$25, £12 (but in Czech: 25 Kč)",
+     "20% off",
+     "It costs $5. It went up by 10%."
+    ]
+   },
+   "ex": []
+  },
+  {
+   "id": "st-exam",
+   "part": 1,
+   "numRow": null,
+   "title": "Exam",
+   "newChars": "",
+   "show": [],
+   "wpm": 20,
+   "intro": "Everything from this course in one text: small and capital letters, numbers and punctuation. Take your time and aim for 97% accuracy.",
+   "en": {
+    "h": "there, their, they’re",
+    "p": "Three words, one sound:",
+    "list": [
+     "there: a place, or “something exists”: There is a problem.",
+     "their: it belongs to them: Their app is great.",
+     "they’re: they are: They’re happy."
+    ]
+   },
+   "ex": [
+    {
+     "t": "On Saturday, 14 June, Zoe and Max took the 8:25 train to the lake. \"Is it far?\" asked Max. \"No, just 40 minutes,\" she said. They had a quick breakfast: fresh bread, jam and two cups of coffee. By 11:30 the sun was hot, and the water was still icy! Who jumped in first? Max, of course. \"It's not cold,\" he lied.",
+     "n": null
+    }
+   ]
+  }
+ ],
+ "phrases": [
+  "The kettle always boils when nobody is waiting for it.",
+  "A short walk after lunch can save a long afternoon.",
+  "My neighbour waters his plants at six every morning.",
+  "If you want to finish early, start with the hardest part.",
+  "The last train leaves at 23:45, so don't be late.",
+  "She writes one page a day and never misses a Sunday.",
+  "Good tools are quiet: you forget that you are using them.",
+  "Why do socks always disappear one at a time?",
+  "The map was old, but the river was still in the same place.",
+  "Nobody noticed the cat until the cake was gone.",
+  "Turn left at the bakery, then follow the smell of coffee.",
+  "A clean desk lasts about fifteen minutes in this house.",
+  "He learned to cook because he was tired of sandwiches.",
+  "Rain on the roof is the best music for reading.",
+  "\"Are we there yet?\" asked the boy for the ninth time.",
+  "The mountain looks small until you start to climb it.",
+  "Every city sounds different at five in the morning.",
+  "Keep the receipt; you will need it on Thursday.",
+  "My grandfather could fix any clock except his own.",
+  "The shop sells only three things: bread, milk and gossip.",
+  "Old bridges teach you patience, because you cross them slowly.",
+  "Write it down now, or you will forget it by dinner.",
+  "The dog barked at the snowman all afternoon.",
+  "We planted eight trees, and seven of them are taller than me.",
+  "A good question is often worth more than a quick answer.",
+  "The library closes at nine, but the lights stay on.",
+  "She packed two books, a warm coat and no umbrella.",
+  "It takes twenty minutes to get there and an hour to park.",
+  "The recipe says one onion, but I always use two.",
+  "Birds don't check the weather forecast before they sing.",
+  "Practice a little every day, and your hands will remember.",
+  "The lift was broken, so we counted the stairs: 112.",
+  "He said, \"I know a shortcut,\" and we walked for three hours.",
+  "Strong tea, soft light and an empty inbox: a perfect evening.",
+  "The moon was so bright that the lamps looked embarrassed.",
+  "Nothing tastes better than soup after a day in the snow.",
+  "Our band has four members and five opinions.",
+  "Always thank the person who carried the heavy end.",
+  "The old radio works only if you hold the antenna.",
+  "You can't hurry a garden, but you can sit in it.",
+  "Somebody left a red umbrella on the morning bus.",
+  "The quickest way to lose a pen is to lend it.",
+  "Jazz was playing in the kitchen, and the pancakes were burning.",
+  "At the top of the hill, everybody suddenly became quiet.",
+  "My phone knows the way, but it doesn't know the view.",
+  "Two wheels, one road and no plan: that was our holiday.",
+  "The teacher drew a circle and asked us where it begins.",
+  "Winter is long here, so people paint their houses yellow.",
+  "I asked for a window seat and got a view of the wing.",
+  "The fox crossed the road as if it had an appointment.",
+  "Small steps are still steps, even on a bad day.",
+  "The baker starts work when the last guests go home.",
+  "Who ate the last biscuit? Nobody, of course!",
+  "Her handwriting is beautiful, and nobody can read it.",
+  "The sea was calm, the boat was old and the captain was asleep.",
+  "Close the door gently: the whole house is listening."
+ ]
+}

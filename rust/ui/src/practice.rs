@@ -8,7 +8,6 @@ use crate::typing::fmt_kpm;
 use crate::widgets::menu_button;
 use std::collections::BTreeSet;
 use typing_core::content::LibraryLesson;
-use typing_core::course::allowed_chars;
 use typing_core::progress::{self as pg, LEARN_DAYS, LEARN_RUN, MY_GROUP};
 use typing_core::layout::Script;
 use typing_core::state::Text;
@@ -58,7 +57,7 @@ fn drill_card(title: &str, body: El, act: Option<&'static str>, extra: Option<El
 pub fn render_practice(view: &Element) {
     let done = ctx_now(|st, cx| pg::done_today_set(st, cx));
     let (weak, learned, has_keys, has_words, pick_keys, ww_all, lw) = with(|a| {
-        let learned = allowed_chars(&a.course, pg::learned_index(&a.state, &a.course));
+        let learned = pg::known_chars(&a.state, &a.course);
         (pg::weak_keys_in(&a.state, a.layout.script(), 5), learned, pg::has_key_stats(&a.state), pg::has_word_stats(&a.state), a.state.settings.pick_keys.chars().filter(|c| a.layout.script().fits(*c)).collect::<String>(), a.ww_show_all, crate::sessions::learned_words(&a.state, a.layout.script()))
     });
     let mut wrap = h("div").cls("wrap practice").child(h("header").cls("page-head").child(h("h1").cls("display").txt("Practice")));
@@ -492,7 +491,7 @@ fn my_texts(done: &BTreeSet<String>) -> El {
 }
 
 /// Your best speed ever, and how many times you finished it (only the number).
-fn numbers(best_w: f64, times: u32) -> El {
+pub fn numbers(best_w: f64, times: u32) -> El {
     let speed = if best_w > 0.0 { fmt_kpm(best_w) } else { "–".into() };
     let done = format!("Finished {times} {}", if times == 1 { "time" } else { "times" });
     h("div")
