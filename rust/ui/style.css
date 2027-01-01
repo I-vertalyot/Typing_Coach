@@ -208,7 +208,7 @@ label { font-weight: 600; font-size: 14px; }
 
 /* ── Learn ── */
 .learn-intro { padding: 38px 0 22px; display: grid; gap: 12px; }
-.learn-intro h1 { font-size: clamp(30px, 5vw, 44px); }
+
 .learn-top { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(220px, 1fr); gap: 16px; }
 .continue { display: grid; gap: 18px; align-content: space-between; border-color: color-mix(in oklab, var(--mark) 60%, var(--rule)); box-shadow: inset 6px 0 0 var(--mark); padding-left: 28px; }
 .cont-main { display: grid; gap: 10px; }
@@ -806,3 +806,5 @@ h2, h3, .lr-title { font-weight: 800; }
 .res-record.new { color: var(--mark); }
 @media (max-width: 860px) { .modes .drills { grid-template-columns: 1fr; } }
 .view-learn .course, .view-learn .part { margin-bottom: 0; padding-bottom: 0; }
+/* the intro is lower without a title, so the big letter is smaller */
+.riso-letter { font-size: 140px; top: 6px; }

@@ -37,7 +37,6 @@ pub fn render_learn(view: &Element) {
         .cls("learn-intro")
         .child(h("span").cls("riso-letter o").attr("aria-hidden", "true").txt(&big))
         .child(h("span").cls("riso-letter g").attr("aria-hidden", "true").txt(&big))
-        .child(h("h1").cls("display").txt("Ten fingers. Eyes on the screen."))
         .child(h("p").cls("lede").txt("Learn to type without looking at the keyboard: a few new keys in every lesson, then whole phrases to get faster."));
     let cont = match ni {
         None => h("div")
