@@ -11,7 +11,7 @@ use typing_core::layout::{is_cyrillic, match_presets, plain_char, preset_name, s
 use typing_core::progress::{self as pg, metro_wpm, SessionStats, WordStat};
 use typing_core::text::{clean_text, stars, wpm};
 use wasm_bindgen::JsCast;
-use web_sys::{Element, KeyboardEvent};
+use web_sys::{Element, HtmlElement, KeyboardEvent};
 
 #[derive(Clone)]
 pub struct Action {
@@ -107,6 +107,46 @@ pub fn stop() {
     audio::metro_stop();
     audio::stop_speaking();
     with(|a| a.key_handler = None);
+    set_focus_mode(false);
+}
+
+/// While an exercise is open, the background and the top bar are blurred and 50% darker.
+fn set_focus_mode(on: bool) {
+    if let Some(root) = document().document_element() {
+        toggle_class(&root, "focus-typing", on);
+        crate::cards::apply();
+    }
+}
+
+/// Put the row you type in the middle of the window, and fit the keyboard below it.
+pub fn place() {
+    let q = |s: &str| document().query_selector(s).ok().flatten().and_then(|e| e.dyn_into::<HtmlElement>().ok());
+    let (Some(tw), Some(row), Some(area)) = (q(".typing"), q(".tt-text"), q(".kb-area")) else { return };
+    // the window height in the page's own pixels: app size (zoom) changes both the same way
+    let probe = h("div").cls("vh-probe");
+    let _ = tw.append_child(&probe.0);
+    let height = probe.0.dyn_ref::<HtmlElement>().map(|p| p.offset_height()).unwrap_or(0) as f64;
+    probe.0.remove();
+    let top_of = |e: &HtmlElement| {
+        let (mut y, mut cur) = (e.offset_top(), e.offset_parent());
+        while let Some(p) = cur.and_then(|p| p.dyn_into::<HtmlElement>().ok()) {
+            y += p.offset_top();
+            cur = p.offset_parent();
+        }
+        y as f64
+    };
+    let style = tw.style();
+    let _ = style.set_property("--mid", "0px");
+    let _ = style.remove_property("--kb-w");
+    let middle = top_of(&row) + row.offset_height() as f64 / 2.0;
+    let _ = style.set_property("--mid", &format!("{}px", (height / 2.0 - middle).max(0.0).round()));
+    if let Some(kb) = q(".kb-area .kb") {
+        let (w, hh) = (kb.offset_width() as f64, kb.offset_height() as f64);
+        let room = height - top_of(&area) - (area.offset_height() as f64 - hh) - 14.0;
+        if hh > 0.0 && room < hh {
+            let _ = style.set_property("--kb-w", &format!("{}px", (w * room / hh).max(440.0).round()));
+        }
+    }
 }
 
 pub fn fmt_kpm(w: f64) -> String {
@@ -134,7 +174,10 @@ pub fn start(sess: Sess) {
     let Some(view) = by_id("view") else { return };
     clear(&view);
     let _ = view.set_attribute("class", "view view-typing");
+    set_focus_mode(true);
     build(&view, sess);
+    place();
+    set_timeout(400, place); // again when the fonts are there
     app::render_timer_chip();
     scroll_top();
 }
@@ -586,6 +629,9 @@ fn build(view: &Element, sess: Rc<Sess>) {
                 let _ = result.append_child(&c);
             }
             set_hidden(&result, false);
+            if result.get_bounding_client_rect().bottom() > window().inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(f64::MAX) {
+                scroll_into_view_center(&result);
+            }
             add_class(&bx, "finished");
             *result_keys.borrow_mut() = Some((primary.act.clone(), secondary.map(|s| s.act).unwrap_or_else(|| restart.clone())));
             update_stats(true);

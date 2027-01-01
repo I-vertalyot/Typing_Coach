@@ -203,6 +203,7 @@ pub fn render_options(view: &Element) {
         )
         .child(typing)
         .child(group("Background").id("bg-panel"))
+        .child(group("Cards").id("cards-panel"))
         .child(goals)
         .child(group("iCloud sync").id("sync-panel"))
         .child(group("Updates").id("update-panel"))
@@ -222,6 +223,7 @@ pub fn render_options(view: &Element) {
     refresh_sync_panel();
     refresh_update_panel();
     crate::background::refresh_panel();
+    crate::cards::refresh_panel();
 }
 
 /// The iCloud sync group in Options.

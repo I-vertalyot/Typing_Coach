@@ -86,6 +86,9 @@ pub fn apply() {
             l.0
         }
     };
+    if let Some(r) = root.dyn_ref::<HtmlElement>() {
+        let _ = r.style().set_property("--bg-sample", &url.as_ref().map(|u| format!("url(\"{u}\")")).unwrap_or_else(|| "none".into()));
+    }
     if let Some(l) = layer.dyn_ref::<HtmlElement>() {
         let _ = l.style().set_property("background-image", &url.map(|u| format!("url(\"{u}\")")).unwrap_or_default());
         let cover = STRENGTHS.iter().find(|s| s.0 == strength()).map(|s| s.2).unwrap_or(65);

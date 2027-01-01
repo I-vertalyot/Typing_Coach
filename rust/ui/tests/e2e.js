@@ -199,7 +199,19 @@ async function main() {
     await page.click('#static-lessons .text-row:has-text("Studio notes") .btn.primary'); await page.waitForSelector('.tt-inner');
     await typeAll(page);
     await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('#static-lessons');
-    ok((await page.textContent('#static-lessons .text-row:has-text("Studio notes")')).includes('Finished 1 time'), 'finished counter');
+    const nums = (t, q) => page.textContent(`#static-lessons .text-row:has-text("${t}") ${q}`);
+    ok((await nums('Studio notes', '.lib-count')) === '1', 'only the number of times finished');
+    ok(/^Best \d+ KPM$/.test(await nums('Studio notes', '.lib-best')) && (await nums('Studio notes', '.lib-best')) !== 'Best 0 KPM', 'best speed on the lesson: ' + await nums('Studio notes', '.lib-best'));
+    ok((await nums('Pangrams', '.lib-best')) === 'Best – KPM' && (await nums('Pangrams', '.lib-count')) === '0', 'a lesson not typed yet: – and 0');
+    {
+      // a slower run never lowers the best speed
+      const was = await nums('Studio notes', '.lib-best');
+      await page.click('#static-lessons .text-row:has-text("Studio notes") .btn.primary'); await page.waitForSelector('.tt-inner');
+      for (const c of await chars(page)) { await page.keyboard.type(c); await page.waitForTimeout(25); }
+      await page.waitForSelector('.result:not([hidden])');
+      await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('#static-lessons');
+      ok((await nums('Studio notes', '.lib-best')) === was && (await nums('Studio notes', '.lib-count')) === '2', 'the best speed stays after a slower run, the count goes up');
+    }
     await page.click('[aria-label="Delete Studio notes"]'); await page.click('.dialog .btn.danger');
     ok(!(await page.textContent('#static-lessons')).includes('Studio notes'), 'own lesson deleted');
     ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
@@ -347,6 +359,56 @@ async function main() {
     ok(!await page.$('.has-bg') && !await page.$('.bg-item'), 'a removed image is gone');
     await page.waitForTimeout(200); await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await page.waitForTimeout(200);
     ok(!await page.$('.has-bg'), 'also after a restart');
+    ok(page.errors.length === 0, 'no errors ' + page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('Card color, typing in the middle');
+  {
+    const { ctx, page } = await newPage();
+    const card = () => page.$eval('.drill', e => { const s = getComputedStyle(e); return { bg: s.backgroundColor, ink: s.color }; });
+    const standard = await card();
+    await page.click('#opt-btn'); await page.waitForSelector('#cards-panel');
+    await page.click('.sw[aria-label="Navy"]');
+    let c = await card();
+    ok(/22, 38, 61/.test(c.bg) && c.ink === 'rgb(246, 217, 198)', 'navy cards get light letters: ' + JSON.stringify(c));
+    await page.$eval('#card-clear', e => { e.value = 40; e.dispatchEvent(new Event('input')); });
+    ok((await card()).bg === 'rgba(22, 38, 61, 0.6)', 'transparency 40%');
+    await page.$eval('#card-clear', e => { e.value = 0; e.dispatchEvent(new Event('input')); });
+    await page.$eval('#card-color', e => { e.value = '#ffee88'; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); });
+    c = await card();
+    ok(/255, 238, 136/.test(c.bg) && c.ink === 'rgb(34, 57, 47)' && await page.$('.sw-own.on'), 'any color: a light card gets dark letters');
+    const low = await page.evaluate(() => {
+      const lum = m => { const f = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+      const num = t => t.match(/[\d.]+/g).map(Number);
+      let low = 99;
+      for (const v of ['#808080', '#ff0000', '#00aa55', '#3366ff', '#ff9900', '#777700', '#aa66cc']) {
+        const i = document.querySelector('#card-color'); i.value = v; i.dispatchEvent(new Event('input'));
+        const s = getComputedStyle(document.querySelector('.drill')); const [x, y] = [lum(num(s.backgroundColor)), lum(num(s.color))];
+        low = Math.min(low, (Math.max(x, y) + .05) / (Math.min(x, y) + .05));
+      }
+      return low;
+    });
+    ok(low >= 4.3, 'letters can be read on every color, lowest contrast ' + low.toFixed(1));
+    await page.click('.sw[aria-label="Plum"]');
+    await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await page.waitForSelector('.drill');
+    ok(/53, 32, 58/.test((await card()).bg), 'the color is still there after a restart');
+    await page.click('#opt-btn'); await page.click('#card-standard'); await page.keyboard.press('Escape');
+    ok(JSON.stringify(await card()) === JSON.stringify(standard), 'back to the standard color');
+    const off = () => page.evaluate(() => { const r = document.querySelector('.tt-text').getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); });
+    await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
+    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner'); await page.waitForTimeout(700);
+    ok(await off() <= 2, 'the typing row is in the middle of the window');
+    ok(await page.$eval('.kb', e => e.getBoundingClientRect().bottom <= innerHeight), 'the keyboard fits below it');
+    await page.setViewportSize({ width: 1100, height: 760 }); await page.waitForTimeout(150);
+    ok(await off() <= 2 && await page.$eval('.kb', e => e.getBoundingClientRect().bottom <= innerHeight), 'also after the window gets smaller');
+    await page.mouse.move(550, 600); await page.waitForTimeout(300);
+    const f = (q) => page.$eval(q, e => getComputedStyle(e).filter);
+    ok(/blur.*brightness\(0\.5\)/.test(await f('#page-bg')) && /blur.*brightness\(0\.5\)/.test(await f('.top')), 'background and top bar are blurred and 50% darker');
+    await page.hover('.top'); await page.waitForTimeout(350);
+    ok(!/blur\([1-9]/.test(await f('.top')), 'the top bar is clear under the mouse');
+    await page.click('.nav-link[data-nav="practice"]'); await page.waitForSelector('.drills');
+    ok(!await page.$('.focus-typing'), 'normal again after the exercise');
     ok(page.errors.length === 0, 'no errors ' + page.errors.join(' | '));
     await ctx.close();
   }

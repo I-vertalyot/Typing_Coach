@@ -163,6 +163,7 @@ pub fn apply_settings() {
         toggle_class(&root, "force-light", theme == "light");
         toggle_class(&root, "force-dark", theme == "dark");
     }
+    crate::cards::apply();
 }
 
 // ───────────── Shell ─────────────
@@ -557,6 +558,17 @@ thread_local! {
 
 fn install_listeners() {
     let w = window();
+    // the typing row stays in the middle when the window changes its size
+    let on_size = Closure::<dyn FnMut(Event)>::new(|_| typing::place());
+    let _ = w.add_event_listener_with_callback("resize", on_size.as_ref().unchecked_ref());
+    on_size.forget();
+    // "Match system" theme: the card letters follow when the Mac turns dark or light
+    if let Ok(Some(m)) = w.match_media("(prefers-color-scheme: dark)") {
+        let f = Closure::<dyn FnMut(Event)>::new(|_| crate::cards::apply());
+        let _ = m.add_event_listener_with_callback("change", f.as_ref().unchecked_ref());
+        f.forget();
+        std::mem::forget(m);
+    }
     let on_hash = Closure::<dyn FnMut(Event)>::new(|_| {
         if options_hash() {
             crate::options::open_options();

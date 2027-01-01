@@ -290,9 +290,8 @@ fn static_lessons_block(done: &BTreeSet<String>) -> El {
             let today = done.contains(&format!("library|{}:*", l.id));
             let own = !builtin.contains(&l.id);
             let sub = format!(
-                "{words} words{}{}",
-                if info.parts > 1 { format!(" · {} parts{}", info.parts, if info.next > 0 { format!(", next: part {}", info.next + 1) } else { String::new() }) } else { String::new() },
-                if info.best_w > 0.0 { format!(" · best {} KPM", fmt_kpm(info.best_w)) } else { String::new() }
+                "{words} words{}",
+                if info.parts > 1 { format!(" · {} parts{}", info.parts, if info.next > 0 { format!(", next: part {}", info.next + 1) } else { String::new() }) } else { String::new() }
             );
             let next = info.next;
             let l1 = l.clone();
@@ -321,11 +320,7 @@ fn static_lessons_block(done: &BTreeSet<String>) -> El {
                 .cls(if today { "text-row done-today" } else { "text-row" })
                 .attr_if(today, "title", DONE_TITLE)
                 .child(h("div").cls("tr-main").child(h("strong").txt(&l.title).opt(today.then(today_pill))).child(h("span").cls("muted small").txt(&sub)))
-                .child(h("span").cls(if info.times > 0 { "lib-count" } else { "lib-count zero" }).attr("title", "Times you finished this lesson").txt(&if info.times > 0 {
-                    format!("Finished {} {}", info.times, if info.times == 1 { "time" } else { "times" })
-                } else {
-                    "Not finished yet".into()
-                }))
+                .child(numbers(info.best_w, info.times))
                 .child(actions)
         });
         sec = sec.child(h("div").cls("lib-group").child(h("h3").txt(&name)).child(h("ul").cls("text-list").kids(rows)));
@@ -496,6 +491,16 @@ fn my_texts(done: &BTreeSet<String>) -> El {
     mine
 }
 
+/// Your best speed ever, and how many times you finished it (only the number).
+fn numbers(best_w: f64, times: u32) -> El {
+    let speed = if best_w > 0.0 { fmt_kpm(best_w) } else { "–".into() };
+    let done = format!("Finished {times} {}", if times == 1 { "time" } else { "times" });
+    h("div")
+        .cls("row-nums")
+        .child(h("span").cls(if best_w > 0.0 { "lib-best" } else { "lib-best zero" }).attr("title", "Your best speed, keys per minute").child(h("span").cls("small muted").txt("Best ")).child(h("strong").txt(&speed)).child(h("span").cls("small muted").txt(" KPM")))
+        .child(h("span").cls(if times > 0 { "lib-count" } else { "lib-count zero" }).attr("role", "img").attr("title", &done).attr("aria-label", &done).txt(&times.to_string()))
+}
+
 fn text_row(t: Text, done: &BTreeSet<String>) -> El {
     let (prog, times) = with(|a| (a.state.text_prog.get(&t.id).copied().unwrap_or_default(), pg::text_times(&a.state, &t.id)));
     let words = count_words(&t.body);
@@ -504,21 +509,16 @@ fn text_row(t: Text, done: &BTreeSet<String>) -> El {
     let today = done.contains(&format!("text|{}", t.id)) || done.contains(&format!("text|{}:p", t.id));
     let title = if t.title.is_empty() { "Untitled text".to_string() } else { t.title.clone() };
     let sub = format!(
-        "{words} words · about {} min{}{}",
+        "{words} words · about {} min{}",
         ((words as f64) / 50.0).round().max(1.0),
-        if n_parts > 1 { format!(" · {n_parts} parts{}", if next > 0 { format!(", next: part {}", next + 1) } else { String::new() }) } else { String::new() },
-        if prog.best > 0.0 { format!(" · best {} KPM", fmt_kpm(prog.best)) } else { String::new() }
+        if n_parts > 1 { format!(" · {n_parts} parts{}", if next > 0 { format!(", next: part {}", next + 1) } else { String::new() }) } else { String::new() }
     );
     let (t1, t2, t3) = (t.clone(), t.clone(), t.clone());
     h("li")
         .cls(if today { "text-row done-today" } else { "text-row" })
         .attr_if(today, "title", DONE_TITLE)
         .child(h("div").cls("tr-main").child(h("strong").txt(&title).opt(today.then(today_pill))).child(h("span").cls("muted small").txt(&sub)))
-        .child(h("span").cls(if times > 0 { "lib-count" } else { "lib-count zero" }).attr("title", "Times you typed this text to the end").txt(&if times > 0 {
-            format!("Finished {times} {}", if times == 1 { "time" } else { "times" })
-        } else {
-            "Not finished yet".into()
-        }))
+        .child(numbers(prog.best, times))
         .child(
             h("div")
                 .cls("tr-actions")

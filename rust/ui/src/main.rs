@@ -4,6 +4,7 @@
 mod app;
 mod audio;
 mod background;
+mod cards;
 mod dom;
 mod keys;
 mod learn;
