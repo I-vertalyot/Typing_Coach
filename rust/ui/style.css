@@ -747,8 +747,10 @@ h2, h3, .lr-title { font-weight: 800; }
 .bg-x svg { width: 14px; height: 14px; display: block; }
 
 /* ── Your own card color and transparency (src/cards.rs) ── */
-:root[data-cards="dark"] :is(.panel, .tt-box, .result, .lessons, .text-list, .tile, .sample-card):not(.opt-pop .panel) { --ink: #F6D9C6; --ink-2: #D9BBA7; --ink-3: #A68F80; --rule: #2E4A3D; --mark: #FF7A45; --mark-ink: #12211A; --pen: #FF9A6B; --good: #5BD08B; --bad: #FF6B57; --bad-bg: #3E1F18; --focus: #FF9A6B; --chart: #FF7A45; color-scheme: dark; color: var(--ink); --sheet: var(--card); --paper: var(--card); }
-:root[data-cards="light"] :is(.panel, .tt-box, .result, .lessons, .text-list, .tile, .sample-card):not(.opt-pop .panel) { --ink: #22392F; --ink-2: #4B5E54; --ink-3: #6E7C73; --rule: #DDB9A2; --mark: #F2652B; --mark-ink: #FFF4EC; --pen: #C2431A; --good: #1E7A4C; --bad: #B3261E; --bad-bg: #F8CDBF; --focus: #F2652B; --chart: #F2652B; color-scheme: light; color: var(--ink); --sheet: var(--card); --paper: var(--card); }
+:root[data-cards="dark"] :is(.panel, .tt-box, .result, .lessons, .text-list, .tile, .sample-card):not(.opt-pop .panel),
+:root.cards-color[data-top="dark"] :is(.top, .sample-top) { --ink: #F6D9C6; --ink-2: #D9BBA7; --ink-3: #A68F80; --rule: #2E4A3D; --mark: #FF7A45; --mark-ink: #12211A; --pen: #FF9A6B; --good: #5BD08B; --bad: #FF6B57; --bad-bg: #3E1F18; --focus: #FF9A6B; --chart: #FF7A45; color-scheme: dark; color: var(--ink); --sheet: var(--card); --paper: var(--card); }
+:root[data-cards="light"] :is(.panel, .tt-box, .result, .lessons, .text-list, .tile, .sample-card):not(.opt-pop .panel),
+:root.cards-color[data-top="light"] :is(.top, .sample-top) { --ink: #22392F; --ink-2: #4B5E54; --ink-3: #6E7C73; --rule: #DDB9A2; --mark: #F2652B; --mark-ink: #FFF4EC; --pen: #C2431A; --good: #1E7A4C; --bad: #B3261E; --bad-bg: #F8CDBF; --focus: #F2652B; --chart: #F2652B; color-scheme: light; color: var(--ink); --sheet: var(--card); --paper: var(--card); }
 :root.cards-own :is(.panel, .tt-box, .result, .lessons, .text-list, .tile, .sample-card):not(.opt-pop .panel) {
   background: var(--card-bg);
   --ink: var(--card-ink);
@@ -811,3 +813,13 @@ h2, h3, .lr-title { font-weight: 800; }
 /* the page goes under the top bar: blur it there, so that the tabs can be read */
 .scrolled .top { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .line-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* your color on the top bar too, with its own transparency */
+.sample-top { margin: -18px -18px 18px; padding: 9px 16px; border-bottom: 1px solid var(--rule); border-radius: 11px 11px 0 0; background: color-mix(in oklab, var(--paper) var(--top-solid, 90%), transparent); }
+:root.cards-color :is(.top, .sample-top) {
+  background: color-mix(in srgb, var(--card) var(--top-solid, 90%), transparent);
+  --ink: var(--top-ink);
+  --ink-2: color-mix(in srgb, var(--top-ink) 86%, var(--card));
+  --ink-3: color-mix(in srgb, var(--top-ink) 70%, var(--card));
+  --rule: color-mix(in srgb, var(--top-ink) 24%, var(--card));
+}

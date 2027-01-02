@@ -1,4 +1,4 @@
-//! The color and transparency of the cards. Kept on this device only, like the background image.
+//! The color of the cards and the top bar (one choice for both), and how transparent each is. Kept on this device only, like the background image.
 //! Letters on a card become light or dark by themselves, so they can be read on every color.
 
 use crate::dom::*;
@@ -85,6 +85,15 @@ fn theme(var: &str) -> Option<Rgb> {
     parse(&window().get_computed_style(&root).ok()??.get_property_value(var).ok()?)
 }
 
+/// Letters that can be read on this color. True: light letters.
+fn ink_on(seen: Rgb) -> (bool, Rgb) {
+    let (dark_ink, light_ink): (Rgb, Rgb) = ([34.0, 57.0, 47.0], [246.0, 217.0, 198.0]);
+    let (black, white): (Rgb, Rgb) = ([10.0, 18.0, 14.0], [255.0, 250.0, 246.0]);
+    let on_dark = contrast(seen, white) >= contrast(seen, black);
+    let (ink, strongest) = if on_dark { (light_ink, white) } else { (dark_ink, black) };
+    (on_dark, if contrast(seen, ink) >= 7.0 { ink } else { strongest })
+}
+
 /// Put the card colors on the page. Called when they, the theme or the screen change.
 pub fn apply() {
     let Some(root) = document().document_element() else { return };
@@ -94,11 +103,10 @@ pub fn apply() {
     // while you type, the page behind the cards is darker
     let behind = if root.class_list().contains("focus-typing") { mix(paper, [0.0; 3], 0.5) } else { paper };
     let seen = mix(card, behind, 1.0 - clear / 100.0);
-    let (dark_ink, light_ink): (Rgb, Rgb) = ([34.0, 57.0, 47.0], [246.0, 217.0, 198.0]);
-    let (black, white): (Rgb, Rgb) = ([10.0, 18.0, 14.0], [255.0, 250.0, 246.0]);
-    let on_dark = contrast(seen, white) >= contrast(seen, black);
-    let (ink, strongest) = if on_dark { (light_ink, white) } else { (dark_ink, black) };
-    let ink = if contrast(seen, ink) >= 7.0 { ink } else { strongest };
+    let (on_dark, ink) = ink_on(seen);
+    // the top bar has the same color, but its own transparency, so its letters can differ
+    let (top_dark, top_ink) = ink_on(mix(card, paper, 1.0 - top_transparency() / 100.0));
+    let _ = root.set_attribute("data-top", if top_dark { "dark" } else { "light" });
     let _ = root.set_attribute("data-cards", if on_dark { "dark" } else { "light" });
     toggle_class(&root, "cards-own", own.is_some() || clear > 0.0);
     toggle_class(&root, "cards-color", own.is_some());
@@ -107,6 +115,7 @@ pub fn apply() {
             ("--card", hex(card)),
             ("--card-bg", format!("rgba({}, {}, {}, {:.2})", card[0].round(), card[1].round(), card[2].round(), 1.0 - clear / 100.0)),
             ("--card-ink", hex(ink)),
+            ("--top-ink", hex(top_ink)),
             ("--top-solid", format!("{}%", 100.0 - top_transparency())),
         ] {
             let _ = r.style().set_property(k, &v);
@@ -145,10 +154,10 @@ pub fn refresh_panel() {
         }
     }).on("change", |_| refresh_panel());
     row = row.child(h("label").cls(if own { "sw-own on" } else { "sw-own" }).attr("for", "card-color").child(pick).child(h("span").txt("Any color")));
-    let sample = h("div").cls("card-sample").attr("aria-hidden", "true").child(h("div").cls("sample-card").child(h("strong").txt("Your card")).child(h("span").cls("muted small").txt("This is how your cards look.")));
+    let sample = h("div").cls("card-sample").attr("aria-hidden", "true").child(h("div").cls("sample-top").child(h("strong").txt("Top bar"))).child(h("div").cls("sample-card").child(h("strong").txt("Your card")).child(h("span").cls("muted small").txt("This is how your cards look.")));
     for e in [
         sample,
-        h("p").cls("opt-q").txt("Color"),
+        h("p").cls("opt-q").txt("Color of the cards and the top bar"),
         row,
         h("label").cls("opt-q").attr("for", "card-clear").txt("Card transparency"),
         slider("card-clear", "tt.cardClear", transparency()),

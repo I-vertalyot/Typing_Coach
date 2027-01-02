@@ -455,6 +455,8 @@ async function main() {
     await page.click('.sw[aria-label="Navy"]');
     let c = await card();
     ok(/22, 38, 61/.test(c.bg) && c.ink === 'rgb(246, 217, 198)', 'navy cards get light letters: ' + JSON.stringify(c));
+    const bar = await page.$eval('.top', e => { const s = getComputedStyle(e); return { bg: s.backgroundColor, ink: s.color }; });
+    ok(/0\.086\d* 0\.149\d* 0\.239\d* \/ 0\.9/.test(bar.bg) && bar.ink === 'rgb(246, 217, 198)', 'the top bar takes the same color: ' + JSON.stringify(bar));
     await page.$eval('#card-clear', e => { e.value = 40; e.dispatchEvent(new Event('input')); });
     ok((await card()).bg === 'rgba(22, 38, 61, 0.6)', 'transparency 40%');
     await page.$eval('#card-clear', e => { e.value = 0; e.dispatchEvent(new Event('input')); });
@@ -481,6 +483,7 @@ async function main() {
     await page.reload(); await page.waitForFunction(() => window.__ttReady === true); await page.waitForSelector('.drill');
     ok(/53, 32, 58/.test((await card()).bg), 'the color is still there after a restart');
     await page.click('#opt-btn'); await page.click('#card-standard'); await page.keyboard.press('Escape');
+    ok(await page.$eval('.top', e => getComputedStyle(e).backgroundColor.startsWith('oklab')), 'Standard: the top bar goes back too');
     ok(JSON.stringify(await card()) === JSON.stringify(standard), 'back to the standard color');
     const off = () => page.evaluate(() => { const r = document.querySelector('.tt-text').getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); });
     await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
