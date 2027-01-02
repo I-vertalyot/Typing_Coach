@@ -8,6 +8,7 @@ pub mod drills;
 pub mod files;
 pub mod layout;
 pub mod modes;
+pub mod newline;
 pub mod progress;
 pub mod state;
 pub mod text;

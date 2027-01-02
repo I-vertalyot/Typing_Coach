@@ -1,9 +1,9 @@
 //! The Learn page (all lessons) and one lesson page.
 
-use crate::app::{ctx_now, today_seconds, with};
+use crate::app::{self, ctx_now, today_seconds, with};
 use crate::dom::*;
 use crate::practice::numbers;
-use crate::sessions::{best_speed, mode_key, mode_title, start_lesson, start_mode};
+use crate::sessions::{best_speed, mode_key, mode_title, lesson_line, make_new_line, standard_line, start_lesson, start_mode};
 use crate::typing::kpm;
 use crate::widgets::{finger_chip, section_head, Keyboard};
 use std::collections::BTreeSet;
@@ -193,12 +193,29 @@ pub fn render_lesson(view: &Element, idx: usize) {
                 .opt((!l.show.is_empty()).then_some(fingers)),
         )
         .child(h("div").cls("tips").child(tip_card(&l.en, tip_name(&l.id))));
-    let line = l.ex.first().map(|e| e.t.clone()).unwrap_or_default();
+    let (line, own) = lesson_line(idx);
     let times = with(|a| pg::done_times(&a.state, &format!("c_{}", l.id)));
     let side = h("aside")
         .cls("lesson-side panel")
         .child(h("h3").txt("The line"))
         .child(h("p").cls("line-preview muted").txt(&line))
+        .child(
+            h("div")
+                .cls("line-actions")
+                .child(h("button").cls("btn ghost small").attr("type", "button").id("new-words").child(icon("retry")).txt("New words").click(move || {
+                    make_new_line(idx);
+                    app::render();
+                    if let Some(b) = by_id("new-words") {
+                        focus(&b);
+                    }
+                }))
+                .opt(own.then(|| {
+                    h("button").cls("btn ghost small").attr("type", "button").txt("Standard words").click(move || {
+                        standard_line(idx);
+                        app::render();
+                    })
+                })),
+        )
         .child(numbers(best_speed(&l.id), times))
         .child(h("p").cls("small muted").txt(&format!("{} characters. 3 stars: 97% accuracy and {} keys per minute.", line.chars().count(), kpm(target))))
         .child(h("button").cls("btn primary big").attr("type", "button").child(icon("play")).txt(if info.complete { "Practice again" } else { "Start lesson" }).click(move || start_lesson(idx)));

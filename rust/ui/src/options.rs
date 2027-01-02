@@ -203,7 +203,7 @@ pub fn render_options(view: &Element) {
         )
         .child(typing)
         .child(group("Background").id("bg-panel"))
-        .child(group("Cards").id("cards-panel"))
+        .child(group("Cards and top bar").id("cards-panel"))
         .child(goals)
         .child(group("iCloud sync").id("sync-panel"))
         .child(group("Updates").id("update-panel"))

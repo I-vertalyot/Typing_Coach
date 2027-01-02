@@ -63,6 +63,9 @@ pub struct Content {
     /// Sentences for the Phrases and Letters modes.
     #[serde(default)]
     pub phrases: Vec<String>,
+    /// More words for "New words": long ones, and ones with rare letters.
+    #[serde(default)]
+    pub extra_words: Vec<String>,
     pub symbol_sentences: BTreeMap<String, Vec<String>>,
     pub hand_words: Vec<String>,
     pub common: Vec<String>,
@@ -71,9 +74,11 @@ pub struct Content {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct CourseFile {
     course: Vec<Lesson>,
     phrases: Vec<String>,
+    extra_words: Vec<String>,
 }
 
 fn load(words: &str, course: &str) -> Content {
@@ -81,6 +86,7 @@ fn load(words: &str, course: &str) -> Content {
     let f: CourseFile = serde_json::from_str(course).expect("course");
     c.course = f.course;
     c.phrases = f.phrases;
+    c.extra_words = f.extra_words;
     c
 }
 

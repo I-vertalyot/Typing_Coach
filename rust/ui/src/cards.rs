@@ -59,6 +59,26 @@ fn transparency() -> f64 {
     ls_get("tt.cardClear").parse::<f64>().unwrap_or(0.0).clamp(0.0, MAX_TRANSPARENCY)
 }
 
+/// How much of the page shows through the top bar. 10% is the standard look.
+const TOP_STANDARD: f64 = 10.0;
+fn top_transparency() -> f64 {
+    ls_get("tt.topClear").parse::<f64>().unwrap_or(TOP_STANDARD).clamp(0.0, MAX_TRANSPARENCY)
+}
+
+/// A transparency slider with its value.
+fn slider(id: &str, key: &'static str, value: f64) -> El {
+    let val = h("strong").cls("step-val").txt(&format!("{value}%"));
+    let v2 = val.0.clone();
+    let range = h("input").attr("type", "range").id(id).attr("min", "0").attr("max", &MAX_TRANSPARENCY.to_string()).attr("step", "5").value(&value.to_string()).on("input", move |e| {
+        if let Some(i) = e.target().and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) {
+            ls_set(key, &i.value());
+            set_text(&v2, &format!("{}%", i.value()));
+            apply();
+        }
+    });
+    h("div").cls("range-row").child(range).child(val)
+}
+
 /// A color of the page theme (`--paper`, `--sheet`).
 fn theme(var: &str) -> Option<Rgb> {
     let root = document().document_element()?;
@@ -87,6 +107,7 @@ pub fn apply() {
             ("--card", hex(card)),
             ("--card-bg", format!("rgba({}, {}, {}, {:.2})", card[0].round(), card[1].round(), card[2].round(), 1.0 - clear / 100.0)),
             ("--card-ink", hex(ink)),
+            ("--top-solid", format!("{}%", 100.0 - top_transparency())),
         ] {
             let _ = r.style().set_property(k, &v);
         }
@@ -98,7 +119,7 @@ fn set_color(c: &str) {
     apply();
 }
 
-/// The "Cards" group in Options.
+/// The "Cards and top bar" group in Options.
 pub fn refresh_panel() {
     let Some(p) = by_id("cards-panel") else { return };
     while let Some(c) = p.last_element_child().filter(|c| c.tag_name() != "LEGEND") {
@@ -124,23 +145,15 @@ pub fn refresh_panel() {
         }
     }).on("change", |_| refresh_panel());
     row = row.child(h("label").cls(if own { "sw-own on" } else { "sw-own" }).attr("for", "card-color").child(pick).child(h("span").txt("Any color")));
-    let clear = transparency();
-    let val = h("strong").cls("step-val").txt(&format!("{clear}%"));
-    let v2 = val.0.clone();
-    let range = h("input").attr("type", "range").id("card-clear").attr("min", "0").attr("max", &MAX_TRANSPARENCY.to_string()).attr("step", "5").value(&clear.to_string()).on("input", move |e| {
-        if let Some(i) = e.target().and_then(|t| t.dyn_into::<HtmlInputElement>().ok()) {
-            ls_set("tt.cardClear", &i.value());
-            set_text(&v2, &format!("{}%", i.value()));
-            apply();
-        }
-    });
     let sample = h("div").cls("card-sample").attr("aria-hidden", "true").child(h("div").cls("sample-card").child(h("strong").txt("Your card")).child(h("span").cls("muted small").txt("This is how your cards look.")));
     for e in [
         sample,
         h("p").cls("opt-q").txt("Color"),
         row,
-        h("label").cls("opt-q").attr("for", "card-clear").txt("Transparency"),
-        h("div").cls("range-row").child(range).child(val),
+        h("label").cls("opt-q").attr("for", "card-clear").txt("Card transparency"),
+        slider("card-clear", "tt.cardClear", transparency()),
+        h("label").cls("opt-q").attr("for", "top-clear").txt("Top bar transparency"),
+        slider("top-clear", "tt.topClear", top_transparency()),
         h("p").cls("small muted").txt("The more transparent, the better you see your background image. This stays on this device."),
     ] {
         let _ = p.append_child(&e.0);

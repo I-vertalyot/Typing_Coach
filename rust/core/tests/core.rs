@@ -474,3 +474,31 @@ fn lessons_teach_new_keys_first_and_modes_make_one_line() {
         assert!(counts.iter().max().unwrap() - counts.iter().min().unwrap() <= 1, "{id}: equally often");
     }
 }
+
+#[test]
+fn new_words_make_a_good_line_for_every_lesson() {
+    use typing_core::newline::new_line;
+    let mut r = XorShift::new(77);
+    let mut rng = || r.next_f64();
+    for id in &data().order {
+        let lay = Layout::build(id);
+        let course = resolve_course(&lay);
+        for (i, l) in course.iter().enumerate() {
+            let allowed = allowed_chars(&course, i as isize);
+            let mut seen = BTreeSet::new();
+            for _ in 0..25 {
+                let t = new_line(&lay, &course, i, &mut rng);
+                let n = t.chars().count();
+                assert!((200..=345).contains(&n) || l.num_row.is_some() && n >= 60, "{id} {} {n}: {t}", l.id);
+                assert!(t.chars().all(|c| allowed.contains(&c) && lay.has(c)), "{id} {}: {t}", l.id);
+                assert!(!t.contains("  ") && t.trim() == t, "{id} {}: {t}", l.id);
+                // every new small letter and sign comes at least once
+                for c in l.new_chars.chars().filter(|c| !c.is_uppercase() && *c != 'ґ') {
+                    assert!(t.contains(c), "{id} {} has no {c}: {t}", l.id);
+                }
+                seen.insert(t);
+            }
+            assert!(seen.len() >= 24, "{id} {}: {} different lines", l.id, seen.len());
+        }
+    }
+}

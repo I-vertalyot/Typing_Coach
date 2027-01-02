@@ -10,6 +10,7 @@ use typing_core::drills::make_drill;
 use typing_core::progress::{self as pg, SessionStats};
 use typing_core::layout::Script;
 use typing_core::modes::{self, Mode};
+use typing_core::newline::new_line;
 use typing_core::state::{ExRec, State, Text};
 use typing_core::text::round1;
 
@@ -69,6 +70,35 @@ pub fn best_speed(rec_id: &str) -> f64 {
     with(|a| a.state.lessons.get(rec_id).and_then(|r| r.ex.get(&0)).map(|e| e.w).unwrap_or(0.0))
 }
 
+/// The line of a lesson: your own new words (kept on this device), or the standard one. True: new words.
+pub fn lesson_line(li: usize) -> (String, bool) {
+    with(|a| {
+        let l = &a.course[li];
+        let standard = l.ex.first().map(|e| e.t.clone()).unwrap_or_default();
+        let saved = window().local_storage().ok().flatten().and_then(|s| s.get_item(&line_key(&l.id)).ok().flatten()).unwrap_or_default();
+        // another keyboard layout may not have the same signs
+        let allowed = allowed_chars(&a.course, li as isize);
+        if !saved.is_empty() && saved.chars().all(|c| allowed.contains(&c)) { (saved, true) } else { (standard, false) }
+    })
+}
+
+fn line_key(id: &str) -> String {
+    format!("tt.line.{id}")
+}
+
+pub fn make_new_line(li: usize) {
+    let (key, line) = with(|a| (line_key(&a.course[li].id), new_line(&a.layout, &a.course, li, &mut rnd)));
+    if let Ok(Some(s)) = window().local_storage() {
+        let _ = s.set_item(&key, &line);
+    }
+}
+
+pub fn standard_line(li: usize) {
+    if let Ok(Some(s)) = window().local_storage() {
+        let _ = s.remove_item(&line_key(&with(|a| a.course[li].id.clone())));
+    }
+}
+
 /// A lesson is one line: patterns with the new keys, then words with them.
 pub fn start_lesson(li: usize) {
     let (l, target, n_lessons) = with(|a| {
@@ -76,7 +106,8 @@ pub fn start_lesson(li: usize) {
         let t = pg::target_for(&a.state, l.wpm);
         (l, t, a.course.len())
     });
-    let Some(e) = l.ex.first().cloned() else { return };
+    let Some(mut e) = l.ex.first().cloned() else { return };
+    e.t = lesson_line(li).0;
     let (lid, title, en) = (l.id.clone(), l.title.clone(), l.en.h.clone());
     let mut s = Sess::new("lesson", &l.title, e.t.clone(), move |st, stars| {
         let before = with(|a| pg::lesson_info(&a.state, &a.course[li]).complete);
@@ -90,15 +121,20 @@ pub fn start_lesson(li: usize) {
         }
         record("lesson", &r, &format!("Lesson {}: {}", li + 1, title), &st);
         let again = Action::new("Try again", move || start_lesson(li));
-        let next = if li + 1 < n_lessons { Action::new("Next lesson", move || go(&format!("#lesson-{}", li + 2))) } else { Action::new("All lessons", || go("#learn")) };
-        let (primary, secondary) = if stars == 0 { (again, next) } else { (next, again) };
-        Outcome { primary: Some(primary), secondary: Some(secondary), record: rec, lesson_done: (!before && stars >= 1).then(|| en.clone()), ..Default::default() }
+        // Enter starts the next lesson at once; after the last one come the phrases
+        let next = if li + 1 < n_lessons { Action::new("Next lesson", move || start_lesson(li + 1)) } else { Action::new("Next: Phrases", || start_mode(Mode::Phrases)) };
+        let fresh = Action::new("New words", move || {
+            make_new_line(li);
+            start_lesson(li);
+        });
+        Outcome { primary: Some(next), secondary: Some(again), third: Some(fresh), record: rec, lesson_done: (!before && stars >= 1).then(|| en.clone()), ..Default::default() }
     });
     s.sub = format!("Lesson {} of {}", li + 1, n_lessons);
     s.note = e.n.clone();
     s.target = target;
     s.back_label = format!("Lesson {}", li + 1);
     s.back_href = format!("#lesson-{}", li + 1);
+    set_page(&s.back_href);
     typing::start(s);
 }
 
@@ -125,7 +161,15 @@ fn seen_phrases(key: &str) -> Vec<usize> {
     window().local_storage().ok().flatten().and_then(|s| s.get_item(key).ok().flatten()).unwrap_or_default().split(',').filter_map(|x| x.parse().ok()).collect()
 }
 
+/// The page behind the exercise, without opening it: lessons can follow each other directly.
+fn set_page(hash: &str) {
+    if let Ok(h) = window().history() {
+        let _ = h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(hash));
+    }
+}
+
 pub fn start_mode(m: Mode) {
+    set_page("#learn");
     let mut r = rnd;
     let layout = with(|a| a.layout.clone());
     let all = &content_for(layout.script()).phrases;
@@ -164,6 +208,11 @@ pub fn start_mode(m: Mode) {
 
 // ───────────── Static lessons ─────────────
 
+/// The part where you stopped in a static lesson.
+fn library_part(l: &LibraryLesson) -> usize {
+    with(|a| a.state.text_prog.get(&format!("lib:{}", l.id)).map(|p| p.next as usize).unwrap_or(0))
+}
+
 pub fn start_library(l: LibraryLesson, pi: usize) {
     let (parts, target, dots) = with(|a| {
         let parts = pg::parts_of(&l.text, &a.layout);
@@ -199,23 +248,25 @@ pub fn start_library(l: LibraryLesson, pi: usize) {
         });
         record("library", &format!("{id}:{pi}"), &format!("Static lesson: {}", l2.title), st);
         let back = Action::new("Back to Practice", || go("#library"));
-        if stars >= 1 && !last {
+        let l3 = l2.clone();
+        let again = Action::new("Try again", move || start_library(l3.clone(), pi));
+        if !last {
             let l3 = l2.clone();
             return Outcome {
                 primary: Some(Action::new(&format!("Continue: part {} of {n}", pi + 2), move || start_library(l3.clone(), pi + 1))),
-                secondary: Some(Action { label: "Stop for today".into(), act: back.act }),
+                secondary: Some(if stars == 0 { again } else { Action { label: "Stop for today".into(), act: back.act.clone() } }),
+                third: (stars == 0).then_some(back),
                 record: rec,
-                message: Some(format!("Part {} of {n} done. Continue now, or stop for today and continue from part {} next time.", pi + 1, pi + 2)),
+                message: (stars >= 1).then(|| format!("Part {} of {n} done. Continue now, or stop for today and continue from part {} next time.", pi + 1, pi + 2)),
                 ..Default::default()
             };
         }
-        let (l3, l4) = (l2.clone(), l2.clone());
-        let again = Action::new("Try again", move || start_library(l3.clone(), pi));
-        let again2 = Action::new("Try again", move || start_library(l4.clone(), pi));
-        if stars == 0 {
-            Outcome { primary: Some(again), secondary: Some(back), record: rec, ..Default::default() }
-        } else {
-            Outcome { primary: Some(back), secondary: Some(again2), record: rec, ..Default::default() }
+        // the next static lesson in the list, and after the last one the first
+        let list = with(|a| pg::all_lessons(&a.state));
+        let at = list.iter().position(|x| x.id == l2.id).unwrap_or(0);
+        match list.get((at + 1) % list.len().max(1)).filter(|x| x.id != l2.id).cloned() {
+            Some(x) => Outcome { primary: Some(Action::new(&format!("Next: {}", x.title), move || start_library(x.clone(), library_part(&x)))), secondary: Some(again), third: Some(back), record: rec, ..Default::default() },
+            None => Outcome { primary: Some(again), secondary: Some(back), record: rec, ..Default::default() },
         }
     });
     s.sub = if n > 1 { format!("Part {} of {n}", pi + 1) } else { "Static lesson".into() };
@@ -233,6 +284,13 @@ pub fn start_library(l: LibraryLesson, pi: usize) {
 }
 
 // ───────────── Your texts ─────────────
+
+/// Your texts, the last changed first.
+pub fn my_text_list() -> Vec<Text> {
+    let mut list: Vec<Text> = with(|a| a.state.texts.values().filter(|t| !t.lib).cloned().collect());
+    list.sort_by(|a, b| b.updated_at.partial_cmp(&a.updated_at).unwrap_or(std::cmp::Ordering::Equal));
+    list
+}
 
 pub fn text_parts(t: &Text) -> Vec<String> {
     with(|a| pg::parts_of(&t.body, &a.layout))
@@ -271,27 +329,31 @@ pub fn start_text(t: Text, pi: Option<usize>) {
         // the whole text counts as finished only when its last part is typed
         record("text", &if last { id.clone() } else { format!("{id}:p{pi}") }, &title2, st);
         let back = Action::new("Back to Practice", || go("#practice"));
-        if stars >= 1 && !last {
+        let t3 = t2.clone();
+        let again = Action::new("Try again", move || start_text(t3.clone(), Some(pi)));
+        if !last {
             let t3 = t2.clone();
             return Outcome {
                 primary: Some(Action::new(&format!("Continue: part {} of {n}", pi + 2), move || start_text(t3.clone(), Some(pi + 1)))),
-                secondary: Some(Action { label: "Stop for today".into(), act: back.act }),
-                message: Some(format!("Part {} of {n} done. Continue now, or stop for today and continue from part {} next time.", pi + 1, pi + 2)),
+                secondary: Some(if stars == 0 { again } else { Action { label: "Stop for today".into(), act: back.act.clone() } }),
+                third: (stars == 0).then_some(back),
+                message: (stars >= 1).then(|| format!("Part {} of {n} done. Continue now, or stop for today and continue from part {} next time.", pi + 1, pi + 2)),
                 ..Default::default()
             };
         }
-        let t3 = t2.clone();
-        let again = Action::new("Try again", move || start_text(t3.clone(), Some(pi)));
-        if stars >= 1 {
+        let message = (stars >= 1).then(|| {
             let times = with(|a| pg::text_times(&a.state, &id));
-            Outcome {
-                primary: Some(back),
-                secondary: Some(again),
-                message: Some(format!("You finished the whole text. Finished {times} {}.", if times == 1 { "time" } else { "times" })),
-                ..Default::default()
+            format!("You finished the whole text. Finished {times} {}.", if times == 1 { "time" } else { "times" })
+        });
+        // the next of your texts, in the order of the list
+        let list = my_text_list();
+        let at = list.iter().position(|x| x.id == id).unwrap_or(0);
+        match list.get((at + 1) % list.len().max(1)).filter(|x| x.id != id).cloned() {
+            Some(x) => {
+                let name = if x.title.is_empty() { "My text".to_string() } else { x.title.clone() };
+                Outcome { primary: Some(Action::new(&format!("Next: {name}"), move || start_text(x.clone(), None))), secondary: Some(again), third: Some(back), message, ..Default::default() }
             }
-        } else {
-            Outcome { primary: Some(again), secondary: Some(back), ..Default::default() }
+            None => Outcome { primary: Some(again), secondary: Some(back), message, ..Default::default() },
         }
     });
     s.sub = if n > 1 { format!("Part {} of {n}", pi + 1) } else { "My text".into() };

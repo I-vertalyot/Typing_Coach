@@ -466,8 +466,8 @@ fn delete_text(id: String, title: String, lesson: bool) {
 // ───────────── Your texts ─────────────
 
 fn my_texts(done: &BTreeSet<String>) -> El {
-    let (mut list, editing): (Vec<Text>, Option<Editing>) = with(|a| (a.state.texts.values().filter(|t| !t.lib).cloned().collect(), a.text_editing.clone()));
-    list.sort_by(|a, b| b.updated_at.partial_cmp(&a.updated_at).unwrap_or(std::cmp::Ordering::Equal));
+    let list = crate::sessions::my_text_list();
+    let editing: Option<Editing> = with(|a| a.text_editing.clone());
     let open = || {
         with(|a| a.text_editing = Some(Editing::default()));
         render();

@@ -28,6 +28,8 @@ impl Action {
 pub struct Outcome {
     pub primary: Option<Action>,
     pub secondary: Option<Action>,
+    /// One more choice, left of the others.
+    pub third: Option<Action>,
     pub message: Option<String>,
     /// Your record and how you did compared with last time; true: a new record.
     pub record: Option<(bool, String)>,
@@ -616,6 +618,7 @@ fn build(view: &Element, sess: Rc<Sess>) {
                 .child(
                     h("div")
                         .cls("res-actions")
+                        .opt(out.third.clone().map(|t| h("button").cls("btn ghost").attr("type", "button").txt(&t.label).click(move || (t.act)())))
                         .opt(secondary.clone().map(|s| {
                             let act = s.act.clone();
                             h("button").cls("btn ghost").attr("type", "button").child(icon("retry")).txt(&s.label).click(move || act())

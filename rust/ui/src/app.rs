@@ -560,6 +560,14 @@ thread_local! {
 fn install_listeners() {
     let w = window();
     // the typing row stays in the middle when the window changes its size
+    // the top bar is clear at the top of the page, and blurs what goes under it after that
+    let on_scroll = Closure::<dyn FnMut(Event)>::new(|_| {
+        if let Some(root) = document().document_element() {
+            toggle_class(&root, "scrolled", window().scroll_y().unwrap_or(0.0) > 4.0);
+        }
+    });
+    let _ = w.add_event_listener_with_callback("scroll", on_scroll.as_ref().unchecked_ref());
+    on_scroll.forget();
     let on_size = Closure::<dyn FnMut(Event)>::new(|_| typing::place());
     let _ = w.add_event_listener_with_callback("resize", on_size.as_ref().unchecked_ref());
     on_size.forget();

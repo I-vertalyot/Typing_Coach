@@ -101,10 +101,42 @@ async function main() {
     for (const c of t) { await page.keyboard.type(c); await page.waitForTimeout(4); }
     await page.waitForSelector('.result:not([hidden])');
     ok(/Record: \d+ KPM\. (\d+% (slower|faster) than|The same speed as) last time/.test(await page.textContent('.res-record')) || /New record/.test(await page.textContent('.res-record')), 'compared with the record and last time: ' + await page.textContent('.res-record'));
-    await page.keyboard.press('Enter'); await page.waitForSelector('.lesson-grid');
-    ok((await page.textContent('.lesson-head')).includes('Lesson 2 of 16'), 'Enter: next lesson');
-    await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
+    await page.keyboard.press('Enter'); await page.waitForFunction(() => /Lesson 2 of 16/.test(document.querySelector('.ty-head')?.textContent || ''));
+    ok(await page.$('.tt-inner') && !(await page.$('.lesson-grid')), 'Enter: the next lesson starts at once');
+    await typeAll(page);
+    ok(true, 'lesson 2 typed');
+    await page.keyboard.press('Enter'); await page.waitForFunction(() => /Lesson 3 of 16/.test(document.querySelector('.ty-head')?.textContent || ''));
+    ok(true, 'Enter: and lesson 3');
     await page.keyboard.press('Escape'); await page.waitForSelector('.lesson-grid');
+    ok((await page.textContent('.lesson-head')).includes('Lesson 3 of 16'), 'Esc goes to the page of this lesson');
+    {
+      // new words: on the lesson page and after the lesson
+      const shown = () => page.textContent('.line-preview');
+      const standard = await shown();
+      ok(!(await page.$('text=Standard words')), 'standard words at first');
+      await page.click('#new-words'); const one = await shown();
+      await page.click('#new-words'); const two = await shown();
+      ok(one !== standard && two !== one && two.length > 200 && two.length < 345, 'New words: another line each time: ' + two.slice(0, 50));
+      await page.reload(); await page.waitForSelector('.line-preview');
+      ok((await shown()) === two, 'the new words stay after a restart');
+      await go(page, '#lesson-4'); await page.waitForFunction(() => /Lesson 4 of 16/.test(document.querySelector('.lesson-head')?.textContent || ''));
+      ok(!(await page.$('text=Standard words')), 'other lessons keep their own words');
+      await go(page, '#lesson-3'); await page.waitForSelector('text=Standard words');
+      await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner');
+      ok((await chars(page)) === two, 'the lesson uses the new words');
+      await typeAll(page);
+      await page.click('.result .btn >> text=New words'); await page.waitForSelector('.tt-inner');
+      ok((await chars(page)) !== two && (await page.textContent('.ty-head')).includes('Lesson 3 of 16'), 'New words after the lesson: the same lesson, another line');
+      await page.keyboard.press('Escape'); await page.waitForSelector('.lesson-grid');
+      await page.click('text=Standard words');
+      ok((await shown()) === standard && !(await page.$('text=Standard words')), 'Standard words brings the first line back');
+      await go(page, '#lesson-16'); await page.waitForFunction(() => /Lesson 16 of 16/.test(document.querySelector('.lesson-head')?.textContent || ''));
+      await page.click('.lesson-side .btn.primary'); await page.waitForSelector('.tt-inner'); await typeAll(page);
+      await page.keyboard.press('Enter'); await page.waitForFunction(() => /Phrases/.test(document.querySelector('.ty-head')?.textContent || ''));
+      ok(true, 'after the last lesson Enter starts Phrases');
+      await page.keyboard.press('Escape'); await page.waitForSelector('.lessons');
+      await go(page, '#lesson-1'); await page.waitForSelector('.lesson-grid');
+    }
     ok(true, 'Esc leaves the lesson');
     await page.keyboard.press('Escape'); await page.waitForSelector('.lessons');
     ok(true, 'Esc on a lesson page goes to all lessons');
@@ -145,6 +177,11 @@ async function main() {
     await typeAll(page);
     await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('.drills');
     ok(await page.$('.drill.done-today:has-text("Common English words")'), 'drill done today is marked');
+    await page.click('.drill:has-text("Common English words") button:has-text("Start")'); await page.waitForSelector('.tt-inner');
+    const before = await chars(page);
+    await typeAll(page); await page.keyboard.press('Enter'); await page.waitForSelector('.tt-inner');
+    ok((await chars(page)) !== before, 'Enter: the next drill starts at once');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.drills');
     await page.click('.timer-btn'); await page.click('#menu-pop-timer .len-opt >> text=1 min');
     ok((await page.textContent('.timer-btn')).includes('1 min'), 'timer set from the top bar');
     // half-minute steps
@@ -242,6 +279,21 @@ async function main() {
       await page.waitForSelector('.result:not([hidden])');
       await page.click('.result .btn >> text=Back to Practice'); await page.waitForSelector('#static-lessons');
       ok((await nums('Studio notes', '.lib-best')) === was && (await nums('Studio notes', '.lib-count')) === '2', 'the best speed stays after a slower run, the count goes up');
+      // Enter: the next static lesson; after the last one the first
+      await page.click('#static-lessons .text-row:has-text("Studio notes") .btn.primary'); await page.waitForSelector('.tt-inner');
+      const old = await chars(page);
+      await typeAll(page);
+      const label = await page.textContent('.result .btn.primary');
+      await page.keyboard.press('Enter'); await page.waitForSelector('.tt-inner');
+      ok(/Next: /.test(label) && (await chars(page)) !== old, 'Enter: the next static lesson starts at once: ' + label);
+      await page.keyboard.press('Escape'); await page.waitForSelector('#static-lessons');
+      await page.click('.my-texts button:has-text("Add a text")');
+      await page.fill('#te-title', 'Short one'); await page.fill('#te-body', 'A short text about nothing.');
+      await page.click('.editor .btn.primary');
+      await page.click('.my-texts .text-row:has-text("Short one") .btn.primary'); await page.waitForSelector('.tt-inner');
+      await typeAll(page); await page.keyboard.press('Enter'); await page.waitForSelector('.tt-inner');
+      ok((await page.textContent('.ty-head')).includes('Long story'), 'Enter: the next of my texts starts at once');
+      await page.keyboard.press('Escape'); await page.waitForSelector('#static-lessons');
     }
     await page.click('[aria-label="Delete Studio notes"]'); await page.click('.dialog .btn.danger');
     ok(!(await page.textContent('#static-lessons')).includes('Studio notes'), 'own lesson deleted');
@@ -406,6 +458,10 @@ async function main() {
     await page.$eval('#card-clear', e => { e.value = 40; e.dispatchEvent(new Event('input')); });
     ok((await card()).bg === 'rgba(22, 38, 61, 0.6)', 'transparency 40%');
     await page.$eval('#card-clear', e => { e.value = 0; e.dispatchEvent(new Event('input')); });
+    const top = () => page.$eval('.top', e => getComputedStyle(e).backgroundColor);
+    const top0 = await top();
+    await page.$eval('#top-clear', e => { e.value = 60; e.dispatchEvent(new Event('input')); });
+    ok(/0\.9\)/.test(top0) && /0\.4\)/.test(await top()), 'top bar transparency 10% -> 60%: ' + await top());
     await page.$eval('#card-color', e => { e.value = '#ffee88'; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); });
     c = await card();
     ok(/255, 238, 136/.test(c.bg) && c.ink === 'rgb(34, 57, 47)' && await page.$('.sw-own.on'), 'any color: a light card gets dark letters');

@@ -85,8 +85,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ── Header ── */
 .top {
   position: sticky; top: 0; z-index: 20;
-  background: color-mix(in oklab, var(--paper) 90%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in oklab, var(--paper) var(--top-solid, 90%), transparent);
   border-bottom: 1px solid var(--rule);
 }
 .top-in { max-width: 1100px; margin: 0 auto; padding: 10px 20px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
@@ -808,3 +807,7 @@ h2, h3, .lr-title { font-weight: 800; }
 .view-learn .course, .view-learn .part { margin-bottom: 0; padding-bottom: 0; }
 /* the intro is lower without a title, so the big letter is smaller */
 .riso-letter { font-size: 140px; top: 6px; }
+
+/* the page goes under the top bar: blur it there, so that the tabs can be read */
+.scrolled .top { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.line-actions { display: flex; flex-wrap: wrap; gap: 8px; }
